@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Villa Stoddard Test">
+<meta name="theme-color" content="#03111d">
+<link rel="apple-touch-icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="manifest" href="manifest.webmanifest">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<title>Villa Stoddard Test · Fernzugriff</title>
+<style>
+:root{--bg:#03111d;--panel:#0a1a28;--panel2:#0d2131;--line:#263b4f;--text:#f7f9fc;--muted:#91a2b5;--green:#3de37b;--blue:#2ea8ff;--orange:#ff9913;--purple:#a868ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:var(--bg)}body{min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 50% -15%,#0a2b41 0,#041522 36%,#03111d 67%) fixed;color:var(--text)}button,input{font:inherit}button{-webkit-appearance:none}.hide{display:none!important}
+.app{width:min(100%,720px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 28px calc(env(safe-area-inset-bottom) + 30px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:28px;padding:0 2px}.title{font-size:35px;font-weight:800;letter-spacing:-1px;line-height:1.05}.role{display:inline}.headerStatus{margin-top:11px;color:var(--green);font-size:19px;font-weight:700;letter-spacing:.1px}.offlineText{color:#91a2b5!important}
+.iconBtn{width:58px;height:58px;border:0;border-radius:50%;background:#0d2030;color:white;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #10283a;font-size:31px;line-height:1;flex:0 0 auto}.iconBtn:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.gate{--accent:var(--blue);position:relative;overflow:hidden;min-height:245px;border-radius:31px;border:2px solid var(--accent);background:linear-gradient(160deg,#0b2132 0,#071622 72%);color:var(--accent);padding:25px 18px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;box-shadow:inset 0 0 38px #2ea8ff12;transition:transform .08s,border-color .18s,opacity .18s,background .18s}.gate.auf{--accent:var(--green);box-shadow:inset 0 0 38px #3de37b10}.gate.zu{--accent:#ff5a4e;box-shadow:inset 0 0 38px #ff5a4e10}.gate.manuela{--accent:var(--orange);box-shadow:inset 0 0 38px #ff991310}.gate.magazin{--accent:var(--purple);box-shadow:inset 0 0 38px #a868ff12}.gate:active:not(:disabled){transform:scale(.985)}.gateIcon{width:72px;height:72px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px currentColor)}.gateName{color:#f6f8fb;font-size:22px;font-weight:820;line-height:1.05;text-transform:uppercase}.gateHint{color:#9aa9ba;font-size:16px;font-weight:600}#setEspB,.espCards{display:none}.summary{grid-template-columns:1fr 1fr .8fr}.gate.unavailable{--accent:#8193a6;border-color:#3a4b5c;background:linear-gradient(160deg,#0c1822,#08131d);box-shadow:none;opacity:.72}.gate.unavailable .gateIcon{filter:none}.gate.unavailable .gateName,.gate.unavailable .gateHint{color:#8b9bac}.gate.busy{opacity:.7}.gate.ok{animation:gateFlash .65s ease}@keyframes gateFlash{0%,100%{background:linear-gradient(160deg,#0b2132,#071622)}50%{background:linear-gradient(160deg,#123d2b,#0a2019)}}
+.summary{margin-top:22px;border:2px solid #23394c;border-radius:31px;background:#081925;padding:20px 18px;display:grid;grid-template-columns:1fr 1fr .8fr;align-items:stretch;min-height:138px}.espMini{padding:5px 14px;display:flex;flex-direction:column;justify-content:center;gap:11px}.espMini+.espMini{border-left:1px solid #294054}.espHead{font-size:16px;font-weight:800;white-space:nowrap}.espHead .dot{color:var(--green);font-size:17px;margin-right:7px}.espMini.offline .dot{color:#8ea0b3}.espMini.selected .espName{color:var(--blue)}.rssi{font-size:20px;font-weight:800;color:var(--green)}.espMini.offline .rssi{color:#91a2b5}.route{font-size:11px;letter-spacing:1.5px;color:#7e91a4;font-weight:800}.onlineBox{border-left:1px solid #294054;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px}.onlineNum{font-size:39px;line-height:1;color:var(--green);font-weight:850}.onlineWord{font-size:13px;color:#91a2b5;letter-spacing:1px}
+.login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 0,#0b2a40,#03111d 55%);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px)}.loginCard{width:min(470px,100%);border:1px solid #244157;border-radius:31px;background:#081925;padding:29px;box-shadow:0 18px 70px #0007}.loginLogo{width:70px;height:70px;margin:0 auto 18px;color:var(--blue)}.login h1{font-size:31px;text-align:center;margin:0 0 8px}.login p{color:#95a6b8;text-align:center;line-height:1.45;margin:0 0 23px}.field{width:100%;border:1px solid #29465c;border-radius:17px;background:#06131e;color:#fff;padding:15px 16px;font-size:17px;outline:none;margin-bottom:12px}.field:focus{border-color:var(--blue)}.field::placeholder{color:#667a8d}.codeBox{margin-top:22px;padding-top:18px;border-top:1px solid #263b4f}.codeBox h2{font-size:20px;margin:0 0 6px}.codeBtn{background:#2f9e5b}.codeOk{color:#3de37b!important}.loginBtn{width:100%;border:0;border-radius:18px;padding:16px;background:var(--blue);color:white;font-size:18px;font-weight:800;margin-top:3px}.loginBtn:disabled{opacity:.55}.err{min-height:20px;color:#ff6b78;font-size:13px;margin:5px 3px 7px}
+.settings{position:fixed;inset:0;z-index:30;overflow:auto;background:radial-gradient(circle at 50% -10%,#0a2940,#03111d 55%);padding:calc(env(safe-area-inset-top) + 22px) 0 calc(env(safe-area-inset-bottom) + 28px)}.settingsInner{width:min(100%,720px);margin:0 auto;padding:0 28px}.settingsTop{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;margin-bottom:38px}.back{width:54px;height:54px;border:0;border-radius:50%;background:#102435;color:#fff;font-size:40px;line-height:1;display:grid;place-items:center;padding:0 0 5px}.settingsTitle{text-align:center;font-size:34px;font-weight:820;letter-spacing:-.8px}.smallGear{color:var(--blue);font-size:31px;text-align:center}.sectionTitle{margin:25px 7px 16px;color:#9fb0c2;font-size:14px;font-weight:850;letter-spacing:2px}.settingCard{border:2px solid #233a4f;border-radius:29px;background:#081925;padding:0 24px;margin-bottom:18px;overflow:hidden}.settingAction{width:100%;border:0;background:transparent;color:#fff;padding:23px 0;display:grid;grid-template-columns:58px 1fr 26px;align-items:center;gap:14px;text-align:left}.actionIcon{width:54px;height:54px;border-radius:16px;background:#0d3046;color:var(--blue);display:grid;place-items:center;font-size:25px;font-weight:800}.actionIcon.green{background:#103a2f;color:var(--green)}.actionTitle{font-size:20px;font-weight:800}.actionSub{font-size:15px;color:#91a2b5;margin-top:7px}.chev{font-size:35px;color:#8295a8}.espCards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:10px}.espCard{width:100%;text-align:left;color:#fff;border:2px solid #294055;border-radius:29px;background:#081925;padding:22px 22px 20px;min-height:176px}.espCard.selected{border-color:var(--blue);background:#0e2c40}.espCard.offline{opacity:.62}.espCard:disabled{cursor:default}.espCard:not(:disabled):active{transform:scale(.985)}.espCardName{font-size:19px;font-weight:800}.espCardName .dot{color:var(--green);margin-right:8px}.espCard.offline .dot{color:#8193a6}.espCardRssi{font-size:18px;font-weight:800;color:var(--green);margin-top:24px}.espCard.offline .espCardRssi{color:#91a2b5}.espCardRoute{margin-top:19px;color:var(--green);font-size:12px;font-weight:850;letter-spacing:1.6px}.espCard.offline .espCardRoute{color:#8193a6}.sectionHint{color:#71869a;font-size:13px;line-height:1.4;margin:0 7px 24px}.statusCard{border:2px solid #233a4f;border-radius:29px;background:#081925;padding:18px 24px}.statusRow{display:flex;justify-content:space-between;gap:20px;padding:14px 0;color:#9cadbe;font-size:17px}.statusRow strong{color:var(--green);text-align:right}.statusRow .blue{color:var(--blue)}.detailsCard{margin-top:18px}.relogin{color:#ff6b78!important}.version{text-align:center;color:#607589;font-size:12px;margin-top:18px}
+.modal{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center;padding:18px}.modalCard{width:min(620px,100%);max-height:min(82vh,760px);overflow:auto;border:2px solid #29455b;border-radius:31px;background:#081925;padding:24px;box-shadow:0 24px 80px #000a}.modalHead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}.modalTitle{font-size:26px;font-weight:850}.closeX{border:0;background:#102435;color:#fff;width:44px;height:44px;border-radius:50%;font-size:27px}.modalText{color:#91a2b5;line-height:1.45;margin:-7px 0 18px}.deviceList{display:flex;flex-direction:column;gap:13px}.deviceRow{border:1px solid #29455b;border-radius:20px;background:#061520;padding:15px}.deviceTop{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:11px}.deviceRole{font-size:12px;font-weight:850;letter-spacing:1px;color:var(--green)}.deviceId{font-size:11px;color:#63798c}.deviceEdit{display:grid;grid-template-columns:1fr auto auto;gap:8px}.deviceInput{min-width:0;border:1px solid #29465c;border-radius:13px;background:#03111d;color:#fff;padding:11px 12px;outline:none}.smallBtn{border:0;border-radius:13px;background:#0f3852;color:#50b9ff;padding:10px 12px;font-weight:800}.smallBtn.danger{background:#3a1720;color:#ff7581}.smallBtn:disabled{opacity:.38}.codeGroup{margin-top:18px}.codeHead{display:flex;align-items:center;gap:10px;margin-bottom:9px}.codeHead b{flex:1;font-size:15px}.codeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.codeChip{border:0;border-radius:13px;background:#123b2a;color:#7ff0a8;padding:12px 6px;font:700 17px ui-monospace,Menlo,monospace;letter-spacing:.5px}.codeChip.used{background:#1a232c;color:#5d6b78;text-decoration:line-through}.codeShare textarea{width:100%;min-height:150px;border:1px solid #29465c;border-radius:13px;background:#03111d;color:#fff;padding:11px;font:14px -apple-system,system-ui,sans-serif;box-sizing:border-box}.codeShare{margin-top:14px}.codeSms{text-align:center;text-decoration:none;display:block}.formLabel{display:block;color:#9fb0c2;font-size:13px;font-weight:750;margin:15px 2px 7px}.modalActions{display:flex;gap:10px;margin-top:19px}.primaryBtn,.secondaryBtn{flex:1;border:0;border-radius:16px;padding:14px;font-weight:850}.primaryBtn{background:var(--blue);color:#fff}.secondaryBtn{background:#12283a;color:#c6d2de}.pinNote{margin-top:14px;color:#ffb55a;font-size:12px;line-height:1.45}
+@media(max-width:560px){.deviceEdit{grid-template-columns:1fr 1fr}.deviceInput{grid-column:1/-1}.modal{padding:10px}.modalCard{padding:19px;border-radius:25px}.app,.settingsInner{padding-left:17px;padding-right:17px}.top{margin-bottom:20px}.title{font-size:30px}.headerStatus{font-size:16px}.iconBtn{width:52px;height:52px}.grid{gap:12px}.gate{min-height:198px;border-radius:25px;padding:18px 10px;gap:17px}.gateIcon{width:60px;height:60px}.gateName{font-size:17px}.gateHint{font-size:13px}.summary{border-radius:25px;padding:15px 10px;min-height:120px}.espMini{padding:4px 8px}.espHead{font-size:13px}.rssi{font-size:16px}.route{font-size:9px}.onlineNum{font-size:31px}.settingsTitle{font-size:28px}.settingsTop{grid-template-columns:52px 1fr 52px}.back{width:48px;height:48px}.settingCard{padding:0 18px}.settingAction{grid-template-columns:52px 1fr 20px;gap:11px}.actionIcon{width:48px;height:48px}.actionTitle{font-size:17px}.actionSub{font-size:13px}.espCards{gap:12px}.espCard{padding:18px 14px;min-height:158px}.espCardName{font-size:16px}.statusRow{font-size:15px}}
+@media(max-width:370px){.gate{min-height:178px}.gateName{font-size:15px}.gateHint{font-size:12px}.summary{grid-template-columns:1fr 1fr .65fr}.espHead{font-size:12px}}
+.fernBadge{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#0f3852;color:#50b9ff;font-size:12px;font-weight:800;vertical-align:middle}
+#fern{z-index:50}
+.fernNote{color:#7f93a6;font-size:13px;line-height:1.45;margin:4px 2px 12px}
+.rightsRow{border:1px solid #29455b;border-radius:20px;background:#061520;padding:14px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.rightsName{font-weight:800;font-size:16px}.rightsSub{color:#7f93a6;font-size:13px;margin-top:4px;line-height:1.35}
+.dayRow{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.dayBtn{border:1px solid #29455b;background:#06131e;color:#91a2b5;border-radius:12px;padding:8px 10px;font-weight:800;min-width:42px}.dayBtn.on{background:#0f3852;color:#50b9ff;border-color:#2ea8ff}
+.timeRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checkRow{display:flex;align-items:center;gap:10px;margin:14px 2px 6px;color:#dfe7ef;font-weight:700}.checkRow input{width:22px;height:22px;accent-color:#2ea8ff}
+.winBox{border:1px solid #23394c;border-radius:18px;padding:10px 12px 4px;margin-top:10px}
+.winTitle{color:#9fb0c2;font-size:13px;font-weight:800;margin:2px 0 6px}
+.login{overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}.loginCard{margin:auto}.modal{overflow-y:auto}@media(display-mode:standalone){body{overscroll-behavior:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div><div class="title">Villa Stoddard Test<span id="roleDot"> · </span><span class="role" id="roleTitle"></span></div><div class="headerStatus offlineText" id="headerStatus">Verbinde über das Internet …</div></div><button class="iconBtn" id="gear" aria-label="Einstellungen">⚙</button></div>
+  <div class="grid">
+    <button class="gate auf unavailable" data-gate="auf"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12 12 36h13v16h14V36h13z"/></svg><div class="gateName">Auf</div><div class="gateHint">Nicht verfügbar</div></button>
+    <button class="gate zu unavailable" data-gate="zu"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 52 12 28h13V12h14v16h13z"/></svg><div class="gateName">Zu</div><div class="gateHint">Nicht verfügbar</div></button>
+  </div>
+  <section class="summary">
+    <div class="espMini offline" id="espCardA"><div class="espHead"><span class="dot" id="espDotA">●</span><span class="espName">Gateway</span></div><div class="rssi" id="espRssiA">–</div><div class="route" id="espRouteA">OFFLINE</div></div>
+    <div class="espMini offline" id="espCardB"><div class="espHead"><span class="dot" id="espDotB">●</span><span class="espName">Villa</span></div><div class="rssi" id="espRssiB">–</div><div class="route" id="espRouteB">OFFLINE</div></div>
+    <div class="onlineBox"><div class="onlineNum" id="onlineCount">0</div><div class="onlineWord">online</div></div>
+  </section>
+</main>
+<div class="login" id="login"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Villa Stoddard Test</h1><p>Einmal mit Admin- oder Gast-PIN anmelden. Die PIN wird dabei nicht übertragen. Danach wird dieses iPhone/iPad automatisch wiedererkannt.</p><input class="field" id="deviceName" maxlength="32" placeholder="Dein Name (Pflicht), z. B. Lukas iPhone" autocomplete="name"><input class="field" id="pin" inputmode="numeric" maxlength="12" placeholder="PIN oder Gast-Code" type="password" autocomplete="current-password"><div class="err" id="loginErr"></div><button class="loginBtn" id="loginBtn">Anmelden</button><div class="codeBox"><h2>Einmal-Code</h2><p>Du hast einen Besucher-Code bekommen? Hier eingeben, das Tor öffnet einmal und schließt danach automatisch.</p><input class="field" id="oneCode" inputmode="numeric" maxlength="10" placeholder="10-stelliger Code" autocomplete="one-time-code"><div class="err" id="codeMsg"></div><button class="loginBtn codeBtn" id="codeBtn">Tor öffnen</button></div></div></div>
+<section class="settings hide" id="settings"><div class="settingsInner">
+  <div class="settingsTop"><button class="back" id="backSettings" aria-label="Zurück">‹</button><div class="settingsTitle">Einstellungen</div><div class="smallGear">⚙</div></div>
+  <div class="sectionTitle">BENUTZER</div>
+  <div class="settingCard"><div class="settingAction"><div class="actionIcon green">●</div><div><div class="actionTitle" id="settingsUserTitle">Nicht angemeldet</div><div class="actionSub"><span id="settingsRole">–</span> · <span id="settingsName">iPhone/iPad</span></div></div><div class="chev">›</div></div></div>
+  <div class="settingCard"><button class="settingAction" id="bedBtn"><div class="actionIcon green">☝</div><div><div class="actionTitle">Bedienung (dieses Handy)</div><div class="actionSub" id="bedSub">Zum Auslösen gedrückt halten, Vibration</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionTitle">AUTO-ZU</div>
+  <div class="settingCard"><button class="settingAction" id="acBtn"><div class="actionIcon">⏱</div><div><div class="actionTitle">Auto-Zu</div><div class="actionSub" id="acSub">–</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionTitle adminOnly hide">AUTO-AUF BEI ANNÄHERUNG</div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="autoAufBtn"><div class="actionIcon green">⇡</div><div><div class="actionTitle">Auto-Auf bei Annäherung</div><div class="actionSub">Ein/aus pro Handy · ab welcher Signalstärke das Handy auslöst</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionTitle adminOnly hide">BENUTZER &amp; GERÄTE</div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="rightsBtn"><div class="actionIcon">◷</div><div><div class="actionTitle">Benutzerrechte &amp; Zeiten</div><div class="actionSub">Pro Gerät: Rolle, gesperrt, Zeiten, Fernzugriff ja/nein</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="devicesBtn"><div class="actionIcon">⌁</div><div><div class="actionTitle">Angemeldete Geräte</div><div class="actionSub"><span id="settingsDeviceCount">0</span> gespeichert<span id="wartenHinweis"></span> · umbenennen, abmelden, alle anderen abmelden</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="pinsBtn"><div class="actionIcon">#</div><div><div class="actionTitle">PINs &amp; neue Gäste</div><div class="actionSub" id="pinsSub">Admin-PIN, Gast-PIN · neue Gäste erst nach Freigabe</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="codesBtn"><div class="actionIcon green">✦</div><div><div class="actionTitle">Einmal-Codes für Besucher</div><div class="actionSub">Anzahl, Einlösezeit und Gast-Dauer · teilen oder neu erzeugen</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionTitle">VERBINDUNG</div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="wlanBtn"><div class="actionIcon">≋</div><div><div class="actionTitle">WLAN &amp; Heimnetz</div><div class="actionSub" id="wlanSub">WLAN „Villa Stoddard Test“ · Heim-WLAN des Gateways</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="funkBtn"><div class="actionIcon">📶</div><div><div class="actionTitle">Funkverbindung</div><div class="actionSub" id="funkSub">Koppeln, neu koppeln, entkoppeln · Signal, Kanal, MAC</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard"><button class="settingAction" id="fernMenuBtn"><div class="actionIcon">⇄</div><div><div class="actionTitle">Fernzugriff übers Internet</div><div class="actionSub" id="fernSub">Ein/aus, Broker-Zugang, persönlicher Link und QR-Code</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard"><button class="settingAction" id="reconnect"><div class="actionIcon">↻</div><div><div class="actionTitle">Verbindung neu aufbauen</div><div class="actionSub" id="reconnectSub">Verbindung neu aufbauen</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard" id="direktKarte"><a class="settingAction" id="direktBtn" href="http://192.168.4.1/" style="text-decoration:none;color:inherit"><div class="actionIcon green">⌂</div><div><div class="actionTitle">Direkt mit Villa Stoddard Test verbinden</div><div class="actionSub">Im WLAN „Villa Stoddard Test“: öffnet 192.168.4.1 (ohne Internet)</div></div><div class="chev">›</div></a></div>
+
+  <div class="sectionTitle adminOnly hide">WARTUNG</div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="updBtn"><div class="actionIcon">⇪</div><div><div class="actionTitle">Firmware-Update</div><div class="actionSub" id="updSub">Nach Updates suchen · von GitHub oder Datei · ESP wählen</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="histBtn"><div class="actionIcon">⇅</div><div><div class="actionTitle">Protokoll: Auf/Zu-Verlauf</div><div class="actionSub">Wer hat zuletzt geöffnet oder geschlossen (letzte 30)</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="logBtn"><div class="actionIcon">☰</div><div><div class="actionTitle">Protokoll: Meldungen (letzte 20)</div><div class="actionSub" id="logSub">Verbindung zu Broker, WLAN und Villa – mit Grund</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="sysBtn"><div class="actionIcon">⏻</div><div><div class="actionTitle">Neustart &amp; Werkseinstellungen</div><div class="actionSub">Villa oder Gateway neu starten · Villa zurücksetzen</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionTitle">INFO &amp; APP</div>
+  <div class="settingCard"><button class="settingAction" id="infoBtn"><div class="actionIcon">i</div><div><div class="actionTitle">Info</div><div class="actionSub" id="infoSub">Versionen, Laufzeit, Speicher, Adressen</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard"><button class="settingAction" id="appBtn"><div class="actionIcon green">▣</div><div><div class="actionTitle">App</div><div class="actionSub" id="appSub">Android-App: Update, App weitergeben (Link/QR)</div></div><div class="chev">›</div></button></div>
+
+  <div class="sectionHint" id="switchHint">Befehle gehen verschlüsselt über den Broker an das Gateway zu Hause und per Funk an die Villa. Im WLAN „Villa Stoddard Test“ spricht die App bzw. die Seite 192.168.4.1 direkt mit der Villa.</div>
+  <div class="sectionTitle">STATUS</div>
+  <div class="statusCard"><div class="statusRow"><span>Erreichbare ESP32</span><strong id="settingsReachable">0</strong></div><div class="statusRow"><span>Modus</span><strong class="blue" id="settingsMode">–</strong></div></div>
+  <div class="sectionTitle">DETAILS</div>
+  <div class="statusCard detailsCard"><div class="statusRow"><span>WLAN</span><strong id="settingsWlan">Villa Stoddard Test</strong></div><div class="statusRow"><span>Broker</span><strong id="settingsBroker">–</strong></div><div class="statusRow"><span>Verbunden mit</span><strong id="settingsConnected">–</strong></div></div>
+  <div class="settingCard detailsCard"><button class="settingAction" id="logout"><div class="actionIcon">↪</div><div><div class="actionTitle relogin">Gerät neu anmelden</div><div class="actionSub">Gespeicherte Anmeldung auf diesem Gerät löschen</div></div><div class="chev">›</div></button></div>
+  <div class="version" id="settingsVersion">–</div>
+  <button class="hide" id="fernBtn"></button>
+</div></section>
+
+<div class="modal hide" id="devicesModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Angemeldete Geräte</div><button class="closeX" data-close="devicesModal">×</button></div><div class="modalText">Als Admin kannst du Gerätenamen ändern und alte Handys/iPads entfernen.</div><div class="deviceList" id="deviceList"><div class="modalText">Lade Geräte …</div></div><div class="modalActions"><button class="secondaryBtn" id="revokeOthersBtn" style="color:#ff7581">Alle anderen abmelden</button><button class="secondaryBtn" data-close="devicesModal">Schließen</button></div></div></div>
+
+<div class="modal hide" id="codesModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Einmal-Codes</div><button class="closeX" data-close="codesModal">×</button></div><div class="modalText">Tor-Codes öffnen genau einmal und schließen danach automatisch (Eingabe hier auf der Startseite, ohne Anmeldung). Gast-Codes erlauben eine einmalige Anmeldung als Gast mit Namen. Code antippen zum Teilen.</div><div id="codeShare" class="codeShare hide"><textarea id="codeShareText" readonly></textarea><div class="modalActions"><button class="primaryBtn" id="codeCopyBtn">Kopieren</button><a class="secondaryBtn codeSms" id="codeSmsBtn" href="#">Per SMS</a><button class="secondaryBtn" id="codeShareClose">Fertig</button></div></div><div id="codeGroups"><div class="modalText">Lade Codes …</div></div>
+<div class="winBox" style="margin-top:18px"><div class="winTitle">Einstellungen</div>
+<div class="fernNote">Erlaubtes Tor: Villa Stoddard Test (nur ein Tor vorhanden).</div>
+<div class="timeRow"><div class="winTitle">Tor-Codes Gruppe 1: Anzahl</div><div class="winTitle">zu nach (min)</div></div><div class="timeRow"><input class="field" type="number" id="cfA0" min="0" max="10"><input class="field" type="number" id="cfZ0" min="0.2" max="240" step="0.5"></div>
+<div class="timeRow"><div class="winTitle">Gruppe 2: Anzahl</div><div class="winTitle">zu nach (min)</div></div><div class="timeRow"><input class="field" type="number" id="cfA1" min="0" max="10"><input class="field" type="number" id="cfZ1" min="0.2" max="240" step="0.5"></div>
+<div class="timeRow"><div class="winTitle">Gruppe 3: Anzahl</div><div class="winTitle">zu nach (min)</div></div><div class="timeRow"><input class="field" type="number" id="cfA2" min="0" max="10"><input class="field" type="number" id="cfZ2" min="0.2" max="240" step="0.5"></div>
+<div class="timeRow"><div class="winTitle">Gast-Codes: Anzahl</div><div></div></div><div class="timeRow"><input class="field" type="number" id="cfA3" min="0" max="10"><div></div></div>
+<div class="timeRow"><div class="winTitle">Einlösezeit (0 = unbegrenzt)</div><div class="winTitle">Einheit</div></div><div class="timeRow"><input class="field" type="number" id="cfEin" min="0" max="366"><select class="field" id="cfEinE"><option value="60">Minuten</option><option value="3600">Stunden</option><option value="86400">Tage</option></select></div>
+<div class="timeRow"><div class="winTitle">Gast-Dauer (0 = unbegrenzt)</div><div class="winTitle">Einheit</div></div><div class="timeRow"><input class="field" type="number" id="cfGast" min="0" max="366"><select class="field" id="cfGastE"><option value="60">Minuten</option><option value="3600">Stunden</option><option value="86400">Tage</option></select></div>
+<div class="fernNote">Einlösezeit: so lange gelten die Codes ab Erzeugung. Gast-Dauer: so lange darf ein mit Gast-Code angemeldetes Handy das Tor benutzen. Neue Anzahl erzeugt die Gruppe neu.</div>
+<button class="primaryBtn" id="cfSave" style="width:100%">Einstellungen speichern</button></div><div class="modalActions"><button class="secondaryBtn" id="codesReload">Aktualisieren</button><button class="secondaryBtn" data-close="codesModal">Schließen</button></div></div></div>
+  <div class="modal hide" id="pinsModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">PINs ändern</div><button class="closeX" data-close="pinsModal">×</button></div><label class="checkRow"><input type="checkbox" id="gaesteFreigabe"> Neue Gäste erst nach Freigabe durch einen Admin</label><div class="fernNote">Wird sofort gespeichert. Neue Gäste erscheinen dann unter „Angemeldete Geräte“ zum Freigeben.</div>
+<div class="modalText" style="margin-top:14px">Neue Gast- und/oder Admin-PIN festlegen.</div><label class="formLabel" for="currentAdminPin">Aktuelle Admin-PIN</label><input class="field" id="currentAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Aktuelle Admin-PIN"><label class="formLabel" for="newGuestPin">Neue Gast-PIN</label><input class="field" id="newGuestPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin">Neue Admin-PIN</label><input class="field" id="newAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin2">Neue Admin-PIN wiederholen</label><input class="field" id="newAdminPin2" inputmode="numeric" type="password" maxlength="12" placeholder="Nur bei neuer Admin-PIN"><div class="pinNote">Neue Gast-PIN: 8–12 Ziffern · Neue Admin-PIN: 10–12 Ziffern. Nach einer PIN-Änderung werden alle anderen gespeicherten Geräte abgemeldet. Dieses Admin-Gerät bleibt angemeldet.</div><div class="modalActions"><button class="secondaryBtn" data-close="pinsModal">Abbrechen</button><button class="primaryBtn" id="savePinsBtn">Speichern</button></div></div></div>
+
+<div class="login hide" id="fern"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Fernzugriff</h1><p>Zugang zum Broker eintragen (vom Admin). Am einfachsten öffnest du den Einrichtungs-Link, dann ist alles schon ausgefüllt.</p>
+<div class="fernNote" id="fEinrHinweis" style="margin:0 0 8px">Einrichtungs-Link hier einfügen – oder unten von Hand ausfüllen:</div><textarea class="field" id="fEinr" rows="2" placeholder="Einrichtungs-Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:13px"></textarea><button class="secondaryBtn" id="fEinfuegen" style="width:100%;margin-bottom:12px">Link aus Zwischenablage einfügen</button>
+<input class="field" id="fHost" placeholder="Broker-Adresse" autocomplete="off" autocapitalize="off">
+<input class="field" id="fUser" placeholder="Broker-Benutzer" autocomplete="username" autocapitalize="off">
+<input class="field" id="fPass" type="password" placeholder="Broker-Passwort" autocomplete="current-password">
+<input class="field" id="fKey" type="password" placeholder="Befehls-Schlüssel" autocomplete="off" autocapitalize="off">
+<input class="field" id="fBase" placeholder="Themen-Basis" autocomplete="off" autocapitalize="off">
+<div class="err" id="fErr"></div><button class="loginBtn" id="fSave">Speichern &amp; verbinden</button>
+<div class="fernNote">Die Daten bleiben nur in diesem Browser. Danach meldest du dich einmal mit deiner Gast- oder Admin-PIN an.</div>
+<button class="secondaryBtn" id="fLink" style="width:100%">Einrichtungs-Link für ein anderes Gerät</button>
+<textarea class="field" id="fLinkText" rows="3" style="display:none;margin-top:10px;font-size:13px" readonly></textarea>
+<button class="secondaryBtn" id="fClose" style="width:100%;margin-top:10px;display:none">Schließen</button>
+</div></div>
+<div class="modal hide" id="rightsModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Benutzerrechte &amp; Zeiten</div><button class="closeX" data-close="rightsModal">×</button></div><div class="modalText">Pro Handy festlegen, wann es das Tor schalten darf und ob Auto-Zu bzw. Auto-Auf gilt.</div><div id="rightsClock" class="fernNote"></div><div id="rightsList"></div></div></div>
+<div class="modal hide" id="rightsEdit"><div class="modalCard"><div class="modalHead"><div class="modalTitle" id="reTitle">Handy</div><button class="closeX" data-close="rightsEdit">×</button></div>
+<label class="formLabel" for="reRole">Rolle</label><select class="field" id="reRole"><option value="guest">Benutzer (Gast)</option><option value="admin">Admin</option></select>
+<label class="checkRow"><input type="checkbox" id="reRemote"> Fernzugriff übers Internet erlaubt</label>
+<label class="checkRow"><input type="checkbox" id="reBlocked"> Gesperrt (darf das Tor nicht schalten)</label>
+<div class="fernNote" id="reAblauf"></div>
+<label class="checkRow"><input type="checkbox" id="reRestricted"> Nur zu bestimmten Zeiten</label>
+<div id="reWindows"><div class="winBox"><div class="winTitle">Zeitfenster 1 (von – bis)</div><div class="dayRow" id="reDays1"></div><div class="timeRow"><input class="field" type="time" id="reS1"><input class="field" type="time" id="reE1"></div></div>
+<div class="winBox"><div class="winTitle">Zeitfenster 2 (optional)</div><div class="dayRow" id="reDays2"></div><div class="timeRow"><input class="field" type="time" id="reS2"><input class="field" type="time" id="reE2"></div></div></div>
+<label class="checkRow"><input type="checkbox" id="reAc"> Auto-Zu nach dem Öffnen</label>
+<div class="timeRow"><div class="winTitle">Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="reAcMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="reAcSec" min="0" max="59" placeholder="Sekunden"></div>
+<label class="checkRow"><input type="checkbox" id="reAo"> Auto-Auf beim Ankommen</label>
+<div class="timeRow"><div class="winTitle">Signal (dBm)</div><div class="winTitle">Pause (Minuten)</div></div><div class="timeRow"><input class="field" type="number" id="reAoRssi" min="-95" max="-30" placeholder="Signal (dBm)"><input class="field" type="number" id="reAoRearm" min="1" max="1440" placeholder="Pause (min)"></div>
+<div class="fernNote">Signal: ab welcher WLAN-Stärke geöffnet wird (z. B. −65). Pause: frühestens wieder nach so vielen Minuten.</div>
+<div class="modalActions"><button class="secondaryBtn" data-close="rightsEdit">Abbrechen</button><button class="primaryBtn" id="reSave">Speichern</button></div></div></div>
+<div class="modal hide" id="updModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Update aus dem Internet</div><button class="closeX" data-close="updModal">×</button></div><div class="modalText">Das Gateway holt die Firmware von GitHub und prüft Signatur und Prüfsumme. Die Villa bekommt sie anschließend per Funk und übernimmt sie erst, wenn alles vollständig angekommen ist – sonst läuft die alte Version weiter.</div>
+<div class="statusCard"><div class="statusRow"><span>Gateway installiert</span><strong id="updGwIst">–</strong></div><div class="statusRow"><span>Gateway verfügbar</span><strong id="updGwNeu">–</strong></div><div class="statusRow"><span>Villa installiert</span><strong id="updVillaIst">–</strong></div><div class="statusRow"><span>Villa verfügbar</span><strong id="updVillaNeu">–</strong></div></div>
+<div class="fernNote" id="updStatus" style="margin-top:14px">–</div>
+<div class="modalActions"><button class="secondaryBtn" id="updSuchen">Nach Updates suchen</button></div>
+<div class="modalActions"><button class="secondaryBtn" id="updGwBtn">Gateway von GitHub</button><button class="primaryBtn" id="updVillaBtn">Villa von GitHub</button></div>
+<div class="winBox"><div class="winTitle">Datei wählen (.bin) – nur Villa, nur im WLAN der Villa</div><input class="field" type="file" id="updDatei" accept=".bin"><button class="secondaryBtn" id="updDateiBtn" style="width:100%">Datei auf die Villa spielen</button><div class="fernNote" id="updDateiStatus"></div></div>
+<div class="fernNote">Gateway: ca. 1 Minute. Villa: ca. 3–10 Minuten (Funk). Tor in dieser Zeit nicht benutzen.</div></div></div>
+<div class="modal hide" id="histModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auf/Zu-Verlauf</div><button class="closeX" data-close="histModal">×</button></div><div class="modalText">Die letzten 30 Tor-Befehle, neueste oben.</div>
+<div id="histListe" style="max-height:55vh;overflow-y:auto;margin-top:8px"><div class="modalText">Lade …</div></div>
+<div class="modalActions"><button class="secondaryBtn" id="histNeu">Aktualisieren</button><button class="primaryBtn" data-close="histModal">Schließen</button></div></div></div>
+<div class="modal hide" id="logModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Meldungen</div><button class="closeX" data-close="logModal">×</button></div><div class="modalText">Die letzten 20 Ereignisse des Gateways, neueste oben. Meldungen aus der Zeit ohne Broker kommen an, sobald das Gateway wieder verbunden ist.</div>
+<div id="logListe" style="max-height:55vh;overflow-y:auto;margin-top:8px"><div class="modalText">Noch keine Meldungen empfangen.</div></div>
+<div class="modalActions"><button class="primaryBtn" data-close="logModal">Schließen</button></div></div></div>
+<div class="modal hide" id="acModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auto-Zu</div><button class="closeX" data-close="acModal">×</button></div><div class="modalText">Nach dem Öffnen schließt das Tor automatisch nach der eingestellten Zeit.</div>
+<div class="winBox" id="acMeinBox" style="margin-top:14px"><div class="winTitle">Meine Zeit (dieses Handy)</div>
+<div style="text-align:center;font-size:30px;font-weight:800;margin:10px 0 4px" id="myAcWert">–</div>
+<input type="range" id="myAcRegler" min="10" max="420" step="5" style="width:100%;accent-color:#2ea8ff;height:36px">
+<div class="fernNote">Erlaubt: <span id="myAcRange">–</span>.</div></div>
+<div class="adminOnly hide">
+<div class="winBox" style="margin-top:14px"><div class="winTitle">Für alle (Obergrenze)</div>
+<label class="checkRow"><input type="checkbox" id="acAllOn"> Auto-Zu für alle fest einschalten</label>
+<div class="timeRow"><div class="winTitle">Höchstzeit Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="acAllMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="acAllSec" min="0" max="59" placeholder="Sekunden"></div>
+<div class="fernNote">Gilt für alle Handys, Gäste, Fernzugriff und Einmal-Codes. Jeder kann darunter eine kürzere Zeit wählen (ab 10 s). 10 s bis 4 h.</div></div>
+<div class="winBox" style="margin-top:14px"><div class="winTitle">Standard für neue Handys</div>
+<label class="checkRow"><input type="checkbox" id="azOn"> Auto-Zu eingeschaltet</label>
+<div class="timeRow"><div class="winTitle">Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="azMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="azSec" min="0" max="59" placeholder="Sekunden"></div>
+<div class="fernNote">Gilt, solange ein Handy nichts Eigenes hat. Pro Handy änderbar unter „Benutzerrechte &amp; Zeiten“.</div></div>
+</div>
+<div class="modalActions"><button class="secondaryBtn" data-close="acModal">Abbrechen</button><button class="primaryBtn" id="acSave">Speichern</button></div></div></div>
+
+<div class="modal hide" id="bedModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Bedienung</div><button class="closeX" data-close="bedModal">×</button></div><div class="modalText">Gilt nur für dieses Handy.</div>
+<label class="checkRow"><input type="checkbox" id="bedHaltenCb"> Zum Auslösen gedrückt halten (ca. 0,7 s)</label>
+<label class="checkRow"><input type="checkbox" id="bedVibCb"> Vibration beim Auslösen</label>
+<div class="fernNote">Vibration geht auf Android (App und Browser). iPhone-Browser unterstützen keine Vibration.</div>
+<div class="modalActions"><button class="primaryBtn" data-close="bedModal">Fertig</button></div></div></div>
+<div class="modal hide" id="wlanModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">WLAN &amp; Heimnetz</div><button class="closeX" data-close="wlanModal">×</button></div>
+<div class="sectionTitle" style="margin:4px 4px 10px">HEIMNETZ (GATEWAY)</div>
+<div class="statusCard" id="heimStatus"><div class="modalText">Lade …</div></div>
+<div class="modalActions"><button class="secondaryBtn" id="heimNeu">Aktualisieren</button><button class="secondaryBtn" id="gwWlanReset" style="color:#ff7581">Heimnetz trennen</button></div>
+<div class="sectionTitle" style="margin:18px 4px 10px;display:flex;justify-content:space-between;align-items:center"><span style="min-width:0">NETZE IN DER NÄHE</span><span style="display:flex;gap:8px;flex:0 0 auto;letter-spacing:0"><button class="smallBtn" id="gwScan" style="white-space:nowrap">Suchen</button><button class="smallBtn" id="gwManuell" style="white-space:nowrap">Manuell</button></span></div>
+<div class="fernNote" id="gwScanHinweis">Das Gateway sucht die WLANs in seiner Umgebung.</div>
+<div id="gwScanListe" class="deviceList"></div>
+<div class="sectionTitle" style="margin:22px 4px 10px">WLAN DER VILLA (FÜR DIE HANDYS)</div>
+<div class="winBox" style="margin-top:0">
+<input class="field" id="apSsid" maxlength="32" placeholder="WLAN-Name"><input class="field" id="apPw" type="password" maxlength="63" placeholder="Neues WLAN-Passwort (8–63 Zeichen)" autocomplete="new-password">
+<div class="pinNote">Die Villa startet danach neu. Alle Handys müssen sich mit dem neuen Namen/Passwort verbinden; alte WLAN-QR-Codes gelten nicht mehr.</div>
+<button class="primaryBtn" id="apSave" style="width:100%;margin:10px 0">WLAN der Villa speichern</button></div>
+<div class="modalActions"><button class="secondaryBtn" data-close="wlanModal">Schließen</button></div></div></div>
+<div class="modal hide" id="pwModal" style="z-index:65"><div class="modalCard"><div class="modalHead"><div class="modalTitle" id="pwTitel">WLAN</div><button class="closeX" data-close="pwModal">×</button></div>
+<input class="field" id="gwSsid" maxlength="32" placeholder="Name des WLANs">
+<input class="field" id="gwPw" type="password" maxlength="63" placeholder="Passwort (8–63 Zeichen)" autocomplete="new-password">
+<label class="checkRow"><input type="checkbox" id="gwPwZeigen"> Passwort anzeigen</label>
+<div class="fernNote" id="pwStatus">Das Gateway testet die Verbindung zuerst. Nur wenn sie klappt, wird sie gespeichert – sonst bleibt das alte WLAN.</div>
+<div class="modalActions"><button class="secondaryBtn" data-close="pwModal">Abbrechen</button><button class="primaryBtn" id="gwWlanSave">Verbinden</button></div></div></div>
+<div class="modal hide" id="funkModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Funkverbindung</div><button class="closeX" data-close="funkModal">×</button></div><div class="modalText">Verschlüsselte Funkstrecke Villa ↔ Gateway.</div>
+<div class="statusCard" id="funkListe"><div class="modalText">Lade …</div></div>
+<div class="modalActions"><button class="secondaryBtn" id="funkKoppeln">Koppeln</button><button class="secondaryBtn" id="funkNeu">Neu koppeln</button><button class="secondaryBtn" id="funkEntkoppeln" style="color:#ff7581">Entkoppeln</button></div>
+<div class="fernNote">Entkoppeln geht nur im WLAN der Villa – danach ist sie übers Internet nicht mehr erreichbar, bis wieder gekoppelt wird.</div>
+<div class="modalActions"><button class="secondaryBtn" id="funkNeuLaden">Aktualisieren</button><button class="primaryBtn" data-close="funkModal">Schließen</button></div></div></div>
+<div class="modal hide" id="fernModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Fernzugriff übers Internet</div><button class="closeX" data-close="fernModal">×</button></div>
+<div class="adminOnly hide"><label class="checkRow"><input type="checkbox" id="fernGlobalCb"> Fernzugriff in der Villa eingeschaltet</label><div class="fernNote">Aus: Die Villa beantwortet nur noch Anfragen im eigenen WLAN. Wieder einschalten geht dann nur im WLAN der Villa. Pro Handy: unter „Benutzerrechte &amp; Zeiten“.</div></div>
+<div class="statusCard"><div class="statusRow"><span>Broker</span><strong id="fernIst">–</strong></div></div>
+<button class="secondaryBtn" id="fernZugangBtn" style="width:100%;margin-top:12px">Broker-Zugang ändern</button>
+<div class="winBox"><div class="winTitle">Persönlicher Link für ein anderes Handy</div><div class="fernNote">Enthält den Broker-Zugang – nur an vertrauenswürdige Personen weitergeben. Danach meldet sich das Handy einmal mit PIN oder Gast-Code an.</div>
+<div id="fernQr" style="background:#fff;padding:10px;border-radius:12px;width:max-content;margin:8px auto;display:none"></div>
+<textarea class="field" id="fernLinkText" rows="3" readonly style="font-size:12px;display:none"></textarea>
+<div class="modalActions"><button class="secondaryBtn" id="fernLinkBtn">Link + QR zeigen</button><button class="primaryBtn" id="fernTeilen">Teilen</button></div></div>
+<div class="modalActions"><button class="secondaryBtn" data-close="fernModal">Schließen</button></div></div></div>
+<div class="modal hide" id="sysModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Neustart &amp; Werkseinstellungen</div><button class="closeX" data-close="sysModal">×</button></div>
+<div class="modalActions"><button class="secondaryBtn" id="villaNeustart">Villa neu starten</button><button class="secondaryBtn" id="gwNeustart">Gateway neu starten</button></div>
+<div class="winBox"><div class="winTitle" style="color:#ff7581">Villa auf Werkseinstellungen</div><div class="fernNote">Löscht alle Handys, PINs (zurück auf Standard), Einmal-Codes, Verlauf und Einstellungen. Funk-Schlüssel bleiben. Zum Bestätigen RESET eintippen.</div><input class="field" id="resetText" placeholder="RESET" autocapitalize="characters"><button class="secondaryBtn" id="resetBtn" style="width:100%;color:#ff7581">Werkseinstellungen</button></div>
+<div class="modalActions"><button class="primaryBtn" data-close="sysModal">Schließen</button></div></div></div>
+<div class="modal hide" id="infoModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Info</div><button class="closeX" data-close="infoModal">×</button></div><div id="infoListe"><div class="modalText">Lade …</div></div>
+<div class="modalActions"><button class="primaryBtn" data-close="infoModal">Schließen</button></div></div></div>
+<div class="modal hide" id="appModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">App</div><button class="closeX" data-close="appModal">×</button></div>
+<div class="statusCard"><div class="statusRow"><span>Diese App</span><strong id="appIst">–</strong></div><div class="statusRow"><span>Neueste App</span><strong id="appNeu">–</strong></div></div>
+<button class="primaryBtn" id="appUpdBtn" style="width:100%;margin-top:12px">App-Update laden</button>
+<div class="winBox"><div class="winTitle">App weitergeben</div><div class="fernNote">Link zur Android-App (APK). iPhone: einfach die Webseite öffnen und „Zum Home-Bildschirm“ hinzufügen.</div>
+<div id="appQr" style="background:#fff;padding:10px;border-radius:12px;width:max-content;margin:8px auto"></div>
+<div class="modalActions"><button class="secondaryBtn" id="appLinkKopie">Link kopieren</button><button class="primaryBtn" id="appTeilen">Teilen</button></div></div>
+<div class="modalActions"><button class="secondaryBtn" data-close="appModal">Schließen</button></div></div></div>
+<div class="modal hide" id="updDateiBox" style="display:none"></div>
+<script>
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let token='', role='', authEsp=0, currentEsp=0, loginBusy=false, statusBusy=false, switchBusy=false;
+const enc=new TextEncoder();
+const K=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]);
+function cat(a,b){let r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r}
+function shaBytes(input){let m=input instanceof Uint8Array?input:enc.encode(input), bit=m.length*8, n=((m.length+9+63)>>6)<<6, p=new Uint8Array(n);p.set(m);p[m.length]=128;let dv=new DataView(p.buffer);dv.setUint32(n-4,bit>>>0);dv.setUint32(n-8,Math.floor(bit/4294967296));let h=new Uint32Array([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]),w=new Uint32Array(64),R=(x,n)=>(x>>>n)|(x<<(32-n));for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){let x=w[i-15],y=w[i-2],s0=R(x,7)^R(x,18)^(x>>>3),s1=R(y,17)^R(y,19)^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],q=h[7];for(let i=0;i<64;i++){let S1=R(e,6)^R(e,11)^R(e,25),ch=(e&f)^((~e)&g),t1=(q+S1+ch+K[i]+w[i])>>>0,S0=R(a,2)^R(a,13)^R(a,22),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;q=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0}h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+d)>>>0;h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+q)>>>0}let out=new Uint8Array(32),od=new DataView(out.buffer);for(let i=0;i<8;i++)od.setUint32(i*4,h[i]);return out}
+function hex(b){return [...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function unhex(s){let b=new Uint8Array(s.length/2);for(let i=0;i<b.length;i++)b[i]=parseInt(s.substr(i*2,2),16);return b}
+function sha(s){return hex(shaBytes(s))}
+function hmac(keyHex,msg){let k=unhex(keyHex);if(k.length>64)k=shaBytes(k);let kb=new Uint8Array(64);kb.set(k),i=new Uint8Array(64),o=new Uint8Array(64);for(let x=0;x<64;x++){i[x]=kb[x]^54;o[x]=kb[x]^92}return hex(shaBytes(cat(o,shaBytes(cat(i,enc.encode(msg))))))}
+function xorHex(a,b){if(!a||!b||a.length!==64||b.length!==64)throw new Error('Ungültige Schlüssellänge');let x=unhex(a),y=unhex(b),r=new Uint8Array(32);for(let i=0;i<32;i++)r[i]=x[i]^y[i];return hex(r)}
+function randomHex(n){let b=new Uint8Array(n);if(crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(let i=0;i<n;i++)b[i]=Math.random()*256|0;return hex(b)}
+function identity(){try{return JSON.parse(localStorage.getItem('villaStdTestWebIdentity')||'null')}catch(e){return null}}
+function saveIdentity(x){localStorage.setItem('villaStdTestWebIdentity',JSON.stringify(x))}
+async function post(path,data){let body=new URLSearchParams(data);let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store'});let j={};try{j=await r.json()}catch(e){};j._http=r.status;return j}
+
+let lastStatus=null;
+let fernZustand={broker:'aus',gateway:null,villa:null,funkGw:0,funkVilla:0,wlanRssi:0,wlanKanal:0};
+function wlanText(){const r=fernZustand.wlanRssi;const q=r>=-67?'gut':r>=-75?'mittel':'schwach';return 'WLAN '+r+' dBm · '+q}
+function funkText(){const g=fernZustand.funkGw,v=fernZustand.funkVilla;if(!g&&!v)return 'FUNK OK';const w=Math.min(g||0,v||0)||g||v;const q=w>=-67?'gut':w>=-80?'mittel':'schwach';return 'FUNK '+(g||'?')+' / '+(v||'?')+' dBm · '+q}
+let lastAutoClose={on:false,sec:300,known:false};
+function fmtDauer(sec){sec=Number(sec)||0;const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return [h?h+' h':'',m?m+' min':'',(x||(!h&&!m))?x+' s':''].filter(Boolean).join(' ')}
+function roleText(){return role==='admin'?'Admin':''}
+function espName(id){return id===1?'ESP32 A':id===2?'ESP32 B':'–'}
+function fmtDbm(v){let n=Number(v);return Number.isFinite(n)&&n!==0?n+' dBm':'–'}
+function setText(id,v){let e=$(id);if(e)e.textContent=v}
+function applyRole(){
+  const admin=role==='admin', guest=role==='guest';
+  setText('#roleTitle',roleText());
+  {const rd=document.getElementById('roleDot');if(rd)rd.style.display=roleText()?'':'none'}
+  setText('#settingsUserTitle',admin?'Administrator angemeldet':guest?'Gast angemeldet':'Nicht angemeldet');
+  setText('#settingsRole',admin?'Admin':guest?'Gast':'–');
+  $$('.adminOnly').forEach(e=>e.classList.toggle('hide',!admin));
+  document.body.dataset.role=role||'none';
+  updateGateAvailability();
+}
+function gateOwnership(gate){return 1}
+function currentDirectRssi(){
+  if(!lastStatus)return 0;
+  const n=Number(lastStatus.my_rssi||0);
+  return Number.isFinite(n)?n:0;
+}
+function peerRssi(){
+  if(!lastStatus||!lastStatus.peer_online)return 0;
+  const n=Number(lastStatus.peer_rssi||0);
+  return Number.isFinite(n)?n:0;
+}
+function espOnline(id){return !!currentEsp && (currentEsp===id || !!(lastStatus&&lastStatus.peer_online))}
+function espRssi(id){return currentEsp===id?currentDirectRssi():espOnline(id)?peerRssi():0}
+function espRoute(id){if(!espOnline(id))return 'OFFLINE';if(currentEsp!==id)return 'ESP-NOW';const r=currentDirectRssi();if(!r)return token?'SIGNAL WIRD GEMESSEN':'NACH ANMELDUNG';const q=r>=-60?'SEHR GUT':r>=-70?'GUT':r>=-80?'MITTEL':'SCHWACH';const b=r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂';let t=b+' '+q;if(lastStatus&&lastStatus.my_auto_open)t+=' · AUTO-AUF AB '+lastStatus.my_auto_open_rssi;return t}
+function paintEspCard(id){
+  const key=id===1?'A':'B';
+  const card=$('#espCard'+key);
+  const wert=id===1?fernZustand.gateway:fernZustand.villa;
+  const online=wert===true;
+  if(card){card.classList.toggle('offline',!online);card.classList.remove('selected')}
+  setText('#espDot'+key,'●');
+  setText('#espRssi'+key,wert===true?'online':wert===false?'offline':'–');
+  {const re=$('#espRssi'+key);if(re)re.style.color=wert===true?'var(--green)':wert===false?'#ff6b78':''}
+  setText('#espRoute'+key,id===1&&(typeof lokalModus==='function'&&lokalModus())?(wert===true?'FUNK '+(fernZustand.funkLokal||'?')+' dBm':'FUNK ?'):id===2&&(typeof lokalModus==='function'&&lokalModus())?'WLAN DIREKT':id===1?(fernZustand.broker!=='verbunden'?'BROKER '+fernZustand.broker.toUpperCase():fernZustand.wlanRssi?(fernZustand.gateway===true?'':'ZULETZT ')+wlanText():'INTERNET'):(wert===true?funkText():'FUNK ?'));
+}
+function updateGateAvailability(){
+  $$('.gate').forEach(btn=>{
+    const gate=btn.dataset.gate, owner=gateOwnership(gate), online=espOnline(owner);
+    const adminOnly=false, allowed=!adminOnly||role==='admin';
+    const available=online&&allowed&&!!currentEsp;
+    const busy=btn.dataset.busy==='1';
+    btn.classList.toggle('unavailable',!available);
+    btn.disabled=!available||busy;
+    const hint=btn.querySelector('.gateHint');
+    if(hint){
+      if(!online)hint.textContent='Nicht verfügbar';
+      else if(!allowed)hint.textContent='Nur Admin';
+      else hint.textContent=gate==='zu'?'Antippen zum Schließen':'Antippen zum Öffnen';
+    }
+  });
+}
+function renderStatus(s){
+  lastStatus=s||null;
+  if(!s&&typeof lokalModus==='function'&&lokalModus()){fernZustand.villa=false;fernZustand.gateway=null}
+  const peer=false, count=currentEsp?1:0;
+  setText('#onlineCount',String(count));
+  setText('#headerStatus',count>=1?((typeof lokalModus==='function'&&lokalModus())?'Verbunden · WLAN direkt':'Verbunden · über Internet'):(typeof lokalModus==='function'&&lokalModus())?'Suche Villa im WLAN …':fernZustand.broker==='verbunden'?'Warte auf Villa Stoddard Test …':'Verbinde über das Internet …');
+  $('#headerStatus').classList.toggle('offlineText',count===0);
+  paintEspCard(1);paintEspCard(2);updateGateAvailability();
+  if(!s)return;
+  setText('#settingsConnected',currentEsp?'ESP32 Labor':'–');
+  setText('#settingsReachable',String(count));
+  setText('#settingsMode',(typeof lokalModus==='function'&&lokalModus())?'WLAN direkt':'Fernzugriff');if((typeof lokalModus==='function'&&lokalModus())){fernZustand.villa=true;fernZustand.gateway='funk_kontakt' in s?!!s.funk_kontakt:null;fernZustand.funkLokal=Number(s.funk_rssi||0)}lastAutoClose={on:!!s.auto_close_enabled,sec:Number(s.auto_close_seconds||300),known:'auto_close_enabled' in s};if(typeof acSubNeu==='function')acSubNeu();acAllUebernehmen(s);
+  setText('#settingsPeer',peer?fmtDbm(s.peer_rssi):'nicht bestätigt');
+  setText('#settingsHotspot',s.hotspot_connected?'aktiv':'inaktiv');
+  setText('#settingsWlan',s.trigger_ssid||'Villa Stoddard Test');
+  setText('#settingsDeviceCount',String(s.remembered_devices||0));
+  setText('#settingsVersion',s.version||'–');villaVersion=s.version||'';updKarteZeigen();
+}
+async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)return false;loginBusy=true;try{let nonce=randomHex(16),proof=hmac(id.secret,'device-login|'+id.deviceId+'|'+nonce),j=await post('/device-login',{device_id:id.deviceId,nonce,proof});if(j.status==='ok'){token=j.token;role=j.role;authEsp=currentEsp;applyRole();$('#login').classList.add('hide');setText('#settingsName',id.name||'iPhone/iPad');return true}token='';authEsp=0;$('#login').classList.remove('hide');if(j.blocked)setText('#loginErr',j.pending?'Wartet auf Freigabe durch den Admin …':j.message);return false}catch(e){return false}finally{loginBusy=false}}
+async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
+async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j.status!=='ok'){if(j.pending)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',name);$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
+async function ensureAuth(){if(token&&authEsp===currentEsp)return true;return await autoLogin()}
+async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});if(j._http===401){token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');btn.classList.remove('busy');btn.classList.add('ok');if(window.bedRueckmeldung)bedRueckmeldung(180);setTimeout(()=>btn.classList.remove('ok'),650)}catch(e){btn.classList.remove('busy');alert(e.message||'Tor konnte nicht geschaltet werden.')}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function switchEsp(target){
+  target=Number(target);
+  if(switchBusy||!target||target===currentEsp)return;
+  if(!espOnline(target)){alert('Der gewünschte ESP32 ist aktuell nicht erreichbar.');return}
+  if(!(await ensureAuth()))return;
+  const id=identity();if(!id)return;
+  const nonce=randomHex(16),canonical='switch-esp|'+token+'|'+target+'|'+nonce,sig=hmac(id.secret,canonical);
+  try{
+    const j=await post('/switch-esp',{token,target_device_id:String(target),nonce,signature:sig});
+    if(j.status!=='ok')throw new Error(j.message||'Wechsel konnte nicht gestartet werden');
+    switchBusy=true;paintEspCard(1);paintEspCard(2);setText('#switchHint','Wechsel zu '+espName(target)+' läuft …');setText('#headerStatus','Wechsle zu '+espName(target)+' …');
+    setTimeout(()=>{switchBusy=false;token='';authEsp=0;paintEspCard(1);paintEspCard(2);pollStatus()},4300);
+  }catch(e){switchBusy=false;alert(e.message||'ESP-Wechsel fehlgeschlagen.')}
+}
+async function loadDevices(){
+  if(role!=='admin'||!(await ensureAuth()))return;
+  const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'list-devices|'+token+'|'+nonce);
+  const box=$('#deviceList');box.innerHTML='<div class="modalText">Lade Geräte …</div>';
+  try{
+    const j=await post('/list-devices',{token,nonce,signature:sig});if(j.status!=='ok')throw new Error(j.message||'Geräteliste konnte nicht geladen werden');
+    setText('#settingsDeviceCount',String(j.count||0));
+    if(!j.devices||!j.devices.length){box.innerHTML='<div class="modalText">Keine Geräte gespeichert.</div>';return}
+    box.innerHTML=j.devices.map(d=>'<div class="deviceRow" data-id="'+esc(d.id)+'"><div class="deviceTop"><div><div class="deviceRole">'+esc((d.role||'').toUpperCase())+(d.current?' · DIESES GERÄT':'')+'</div><div class="deviceId">'+esc(d.id.slice(0,8))+'…</div></div></div><div class="deviceEdit"><input class="deviceInput" maxlength="28" value="'+esc(d.name||'')+'"><button class="smallBtn saveDevice">Speichern</button><button class="smallBtn danger removeDevice" '+(d.current?'disabled':'')+'>Entfernen</button></div></div>').join('');
+    $$('#deviceList .saveDevice').forEach(b=>b.onclick=()=>renameDevice(b.closest('.deviceRow')));
+    $$('#deviceList .removeDevice').forEach(b=>b.onclick=()=>removeDevice(b.closest('.deviceRow')));
+  }catch(e){box.innerHTML='<div class="modalText">'+esc(e.message||'Fehler beim Laden')+'</div>'}
+}
+async function renameDevice(row){
+  if(!row||role!=='admin')return;const id=identity(),target=row.dataset.id,input=row.querySelector('.deviceInput'),name=input.value.trim();if(!name){alert('Bitte einen Gerätenamen eingeben.');return}
+  if(!(await ensureAuth()))return;const nonce=randomHex(16),sig=hmac(id.secret,'rename-device|'+token+'|'+target+'|'+name+'|'+nonce);
+  const j=await post('/rename-device',{token,target_device_id:target,new_name:name,nonce,signature:sig});if(j.status!=='ok'){alert(j.message||'Name konnte nicht geändert werden');return}
+  input.value=j.name||name;const local=identity();if(local&&local.deviceId===target){local.name=j.name||name;saveIdentity(local);setText('#settingsName',local.name);$('#deviceName').value=local.name}alert('Gerätename gespeichert.');
+}
+async function removeDevice(row){
+  if(!row||role!=='admin')return;const target=row.dataset.id,name=row.querySelector('.deviceInput').value.trim()||'dieses Gerät';if(!confirm(name+' wirklich entfernen?'))return;if(!(await ensureAuth()))return;const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'revoke-device|'+token+'|'+target+'|'+nonce);const j=await post('/revoke-device',{token,target_device_id:target,nonce,signature:sig});if(j.status!=='ok'){alert(j.message||'Gerät konnte nicht entfernt werden');return}setText('#settingsDeviceCount',String(j.count||0));row.remove();
+}
+async function savePins(){
+  if(role!=='admin'||!(await ensureAuth()))return;const cur=$('#currentAdminPin').value.trim(),g=$('#newGuestPin').value.trim(),a=$('#newAdminPin').value.trim(),a2=$('#newAdminPin2').value.trim();
+  if(!/^\d{4,12}$/.test(cur)){alert('Bitte die aktuelle numerische Admin-PIN eingeben.');return}if(!g&&!a){alert('Bitte mindestens eine neue PIN eingeben.');return}if(g&&!/^\d{8,12}$/.test(g)){alert('Die neue Gast-PIN muss 8 bis 12 Ziffern haben.');return}if(a&&!/^\d{10,12}$/.test(a)){alert('Die neue Admin-PIN muss 10 bis 12 Ziffern haben.');return}if(a&&a!==a2){alert('Die neue Admin-PIN stimmt nicht mit der Wiederholung überein.');return}
+  const id=identity(),nonce=randomHex(16),curKey=sha(cur),currentProof=hmac(curKey,'change-pins-current|'+token+'|'+nonce),gHash=g?sha(g):'',aHash=a?sha(a):'',gWrapped=g?xorHex(gHash,hmac(id.secret,'pin-wrap|'+token+'|'+nonce+'|guest')):'',aWrapped=a?xorHex(aHash,hmac(id.secret,'pin-wrap|'+token+'|'+nonce+'|admin')):'',gd=g?g.length:0,ad=a?a.length:0,canonical='change-pins-v2|'+token+'|'+id.deviceId+'|'+nonce+'|'+gWrapped+'|'+aWrapped+'|'+gd+'|'+ad+'|'+currentProof,sig=hmac(id.secret,canonical);
+  const j=await post('/change-pins',{token,device_id:id.deviceId,nonce,current_admin_proof:currentProof,guest_wrapped:gWrapped,admin_wrapped:aWrapped,guest_digits:String(gd),admin_digits:String(ad),signature:sig});if(j.status!=='ok'){alert(j.message||'PINs konnten nicht geändert werden');return}
+  token=j.token;authEsp=currentEsp;role='admin';applyRole();$('#currentAdminPin').value='';$('#newGuestPin').value='';$('#newAdminPin').value='';$('#newAdminPin2').value='';$('#pinsModal').classList.add('hide');alert('PINs gespeichert. Alle anderen gespeicherten Geräte wurden abgemeldet.');
+}
+async function pollStatus(){if(statusBusy)return;statusBusy=true;try{let s;if(token&&authEsp===currentEsp&&identity()){const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'status|'+token+'|'+nonce),j=await post('/status-private',{token,nonce,signature:sig});if(j._http===401||j._http===403){token='';authEsp=0;throw new Error('reauth')}if(j.status!=='ok')throw new Error(j.message||'offline');s=j}else{let r=await fetch('/status',{cache:'no-store'});if(!r.ok)throw new Error('offline');s=await r.json()}let old=currentEsp;currentEsp=Number(s.device_id||0);if(old&&old!==currentEsp){token='';authEsp=0}if(s.login_required&&lastStatus&&token==='')renderStatus(lastStatus);else renderStatus(s);if(identity()&&(!token||authEsp!==currentEsp))autoLogin()}catch(e){if(e.message==='reauth'){if(identity())autoLogin()}else{currentEsp=0;token='';authEsp=0;renderStatus(null)}}finally{statusBusy=false}}
+function openSettings(){setText('#settingsRole',role==='admin'?'Admin':role==='guest'?'Gast':'–');let id=identity();setText('#settingsName',id&&id.name?id.name:'iPhone/iPad');$('#settings').classList.remove('hide')}
+function closeSettings(){$('#settings').classList.add('hide')}
+$$('.gate').forEach(b=>b.addEventListener('click',()=>{if(!(window.bedHalten&&bedHalten()))trigger(b)}));
+$('#loginBtn').onclick=manualLogin;$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')manualLogin()});
+$('#gear').onclick=openSettings;$('#backSettings').onclick=closeSettings;
+$('#reconnect').onclick=()=>{token='';authEsp=0;closeSettings();fernNeuVerbinden()};
+$$('[data-switch-esp]').forEach(b=>b.onclick=()=>switchEsp(b.dataset.switchEsp));
+$('#devicesBtn').onclick=()=>{$('#devicesModal').classList.remove('hide');loadDevices()};
+$('#pinsBtn').onclick=()=>{$('#pinsModal').classList.remove('hide')};
+let codeData=[];
+function closeTxt(s){return s%60===0?(s/60)+' min':s+' s'}
+function codeShareText(code,g){
+  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Stoddard Test: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard Test" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Deinen Namen eingeben und den Code als PIN verwenden\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy als Gast gespeichert.';
+  return 'Dein Einmal-Code für das Tor Villa Stoddard Test: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard Test" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Code unter "Einmal-Code" eingeben und "Tor öffnen" drücken\n\nDer Code gilt nur einmal. Das Tor schließt nach '+closeTxt(g.seconds)+' automatisch.';
+}
+function renderCodes(){
+  const box=$('#codeGroups');
+  if(!codeData.length){box.innerHTML='<div class="modalText">Keine Codes vorhanden.</div>';return}
+  box.innerHTML=codeData.map((g,gi)=>{const free=g.codes.filter(c=>!c.u).length;
+    const title=g.kind==='guest'?'Gast-Anmeldung, Name Pflicht':'Öffnet einmal, zu nach '+closeTxt(g.seconds);
+    return '<div class="codeGroup"><div class="codeHead"><b>'+esc(title)+' <span style="color:#7f93a6;font-weight:600">('+free+'/'+g.codes.length+' frei)</span></b><button class="smallBtn regenCodes" data-g="'+gi+'">Neu generieren</button></div><div class="codeGrid">'+
+      g.codes.map(c=>'<button class="codeChip'+(c.u?' used':'')+'" data-g="'+gi+'" data-c="'+esc(c.c)+'"'+(c.u?' disabled':'')+'>'+esc(c.c)+'</button>').join('')+'</div></div>'}).join('');
+  $$('#codeGroups .codeChip').forEach(b=>b.onclick=()=>shareCode(b.dataset.c,codeData[Number(b.dataset.g)]));
+  $$('#codeGroups .regenCodes').forEach(b=>b.onclick=()=>regenCodes(Number(b.dataset.g)));
+}
+async function loadCodes(){
+  if(role!=='admin'||!(await ensureAuth()))return;
+  const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'list-codes|'+token+'|'+nonce);
+  $('#codeGroups').innerHTML='<div class="modalText">Lade Codes …</div>';
+  try{const j=await post('/list-codes',{token,nonce,signature:sig});if(j.status!=='ok')throw new Error(j.message||'Codes konnten nicht geladen werden');codeData=j.groups||[];renderCodes()}
+  catch(e){$('#codeGroups').innerHTML='<div class="modalText">'+esc(e.message||'Fehler')+'</div>'}
+}
+async function regenCodes(gi){
+  const g=codeData[gi];if(!g)return;
+  if(!confirm('Alle 5 Codes dieser Gruppe neu erzeugen? Bereits verteilte Codes der Gruppe werden ungültig.'))return;
+  if(!(await ensureAuth()))return;
+  const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'regen-codes|'+token+'|'+gi+'|'+nonce);
+  try{const j=await post('/regen-codes',{token,group:String(gi),nonce,signature:sig});if(j.status!=='ok')throw new Error(j.message||'Neu erzeugen fehlgeschlagen');codeData=j.groups||[];renderCodes()}
+  catch(e){alert(e.message||'Neu erzeugen fehlgeschlagen.')}
+}
+async function shareCode(code,g){
+  const text=codeShareText(code,g);
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  $('#codeShareText').value=text;$('#codeSmsBtn').href='sms:&body='+encodeURIComponent(text);
+  $('#codeShare').classList.remove('hide');$('#codeShareText').focus();$('#codeShareText').select();
+}
+$('#codeCopyBtn').onclick=()=>{const t=$('#codeShareText');t.focus();t.select();t.setSelectionRange(0,99999);let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('#codeCopyBtn').textContent=ok?'Kopiert ✓':'Markiert – jetzt kopieren';setTimeout(()=>$('#codeCopyBtn').textContent='Kopieren',1800)};
+$('#codeShareClose').onclick=()=>$('#codeShare').classList.add('hide');
+$('#codesReload').onclick=loadCodes;
+$('#codesBtn').onclick=()=>{$('#codeShare').classList.add('hide');$('#codesModal').classList.remove('hide');loadCodes()};
+$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hide'));
+$('#savePinsBtn').onclick=savePins;
+async function logoutAndForget(){const id=identity();if(id&&token&&authEsp===currentEsp){try{const nonce=randomHex(16),sig=hmac(id.secret,'logout|'+token+'|'+nonce);await post('/logout',{token,nonce,signature:sig})}catch(e){}}localStorage.removeItem('villaStdTestWebIdentity');token='';role='';authEsp=0;lastStatus=null;closeSettings();$('#login').classList.remove('hide');$('#deviceName').value='';applyRole();renderStatus(null)}
+$('#logout').onclick=logoutAndForget;
+async function useOneTimeCode(){const c=($('#oneCode').value||'').trim();const m=$('#codeMsg');m.classList.remove('codeOk');if(!/^\d{10}$/.test(c)){m.textContent='Bitte den 10-stelligen Code eingeben.';return}$('#codeBtn').disabled=true;m.textContent='Wird geprüft …';try{const j=await post('/use-code',{code:c});if(j.status==='ok'){m.classList.add('codeOk');m.textContent='Tor öffnet. Es schließt automatisch in '+Math.round(j.close_in_s/60)+' min.';$('#oneCode').value=''}else{m.textContent=j.message||'Code ungültig.'}}catch(e){m.textContent='Labor-ESP32 nicht erreichbar.'}$('#codeBtn').disabled=false}
+$('#codeBtn').onclick=useOneTimeCode;
+let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsName',id.name||'iPhone/iPad')}applyRole();renderStatus(null);
+
+</script>
+<script>
+// =====================================================================
+//  Villa Stoddard Test · Fernzugriff (Webseite)
+//  Alle Anfragen der Seite ("/status", "/login", "/list-devices" …) gehen
+//  über MQTT (WSS) an den Broker, das Gateway zu Hause reicht sie per Funk
+//  an die Villa weiter. Die Villa prüft alles wie im eigenen WLAN.
+// =====================================================================
+const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
+const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
+const WEB_VERSION='W1.1.4-2026-12-25';
+const FERN_ALT='villaStdTest.alt.v1';
+const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
+const FERN_STATUS_MS=15000;
+const fernOrigFetch=window.fetch.bind(window);
+let fern=null, fernClient=null, fernKette=Promise.resolve(), fernPoll=null;
+const fernOffen=new Map();
+
+function hmacText(keyText,msg){let k=enc.encode(keyText);if(k.length>64)k=shaBytes(k);let kb=new Uint8Array(64);kb.set(k);let i=new Uint8Array(64),o=new Uint8Array(64);for(let x=0;x<64;x++){i[x]=kb[x]^54;o[x]=kb[x]^92}return hex(shaBytes(cat(o,shaBytes(cat(i,enc.encode(msg))))))}
+function fernVollstaendig(c){return !!(c&&c.host&&c.benutzer&&c.passwort&&c.basis&&c.schluessel)}
+function fernLaden(){
+  try{const c=JSON.parse(localStorage.getItem(FERN_SPEICHER)||'null');if(fernVollstaendig(c))return c}catch(e){}
+  try{const a=JSON.parse(localStorage.getItem(FERN_ALT)||'null');if(fernVollstaendig(a)){const c={host:a.host,port:Number(a.port)||8084,benutzer:a.benutzer,passwort:a.passwort,basis:a.basis,schluessel:a.schluessel};fernSpeichern(c);return c}}catch(e){}
+  return null;
+}
+function fernSpeichern(c){try{localStorage.setItem(FERN_SPEICHER,JSON.stringify(c))}catch(e){}}
+function b64urlZuText(b){const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0)))}
+function textZuB64url(t){let s='';new TextEncoder().encode(t).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fernAusText(t){
+  const m=String(t||'').match(/einrichtung=([A-Za-z0-9_-]+)/);if(!m)return null;
+  try{const c=JSON.parse(b64urlZuText(m[1]));if(fernVollstaendig(c)){c.port=8084;c.host=String(c.host).replace(/^[a-z]+:\/\//i,'').replace(/[:\/].*$/,'');return c}}catch(e){}
+  return null;
+}
+function istIos(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function istHomeApp(){return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
+function fernAusLink(){
+  const m=location.hash.match(/^#einrichtung=([A-Za-z0-9_-]+)$/);if(!m)return;
+  const link=location.origin+location.pathname+location.hash;
+  const c=fernAusText(location.hash);if(c)fernSpeichern(c);
+  history.replaceState(null,'',location.pathname+location.search);
+  if(c&&istIos()&&!istHomeApp())setTimeout(()=>iosHomeHinweis(link),300);
+}
+function iosHomeHinweis(link){
+  const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
+  d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">iPhone: Home-Bildschirm</h2>'+
+  '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Das Symbol auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
+  '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Villa Stoddard Test vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
+  '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">Schließen</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#iosOk').onclick=()=>d.remove();
+  d.querySelector('#iosKopie').onclick=async e=>{let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(x){}
+    if(!ok){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(x){}t.remove()}
+    e.target.textContent=ok?'Kopiert ✓':'Kopieren nicht möglich';};
+}
+
+// ---------- Verbindung ----------
+function fernStatusSetzen(broker){fernZustand.broker=broker;renderStatus(lastStatus);setText('#fernSub',broker==='verbunden'?'Verbunden mit '+(fern?fern.host:''):'Broker: '+broker);direktHinweis(broker)}
+let direktTimer=null,direktZu=false;
+function direktHinweis(broker){
+  let d=document.getElementById('direktBanner');
+  if(broker==='verbunden'){if(direktTimer){clearTimeout(direktTimer);direktTimer=null}if(d)d.style.display='none';direktZu=false;return}
+  if(direktZu||broker==='nicht eingerichtet'||broker==='Login falsch')return;
+  const zeigen=()=>{direktTimer=null;if(fernZustand.broker==='verbunden'||direktZu)return;
+    if(!d){d=document.createElement('div');d.id='direktBanner';
+      d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;background:#0f2236;border:1px solid #2b5a86;border-radius:16px;padding:14px 14px 12px;box-shadow:0 8px 30px #0008;color:#e8f1fb;font-size:14px;line-height:1.4';
+      d.innerHTML='<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>Fernzugriff gerade nicht möglich.</b><br>Bist du im WLAN „Villa Stoddard Test“? Dann direkt mit dem Tor verbinden:</div><button id="direktX" aria-label="Schließen" style="background:none;border:0;color:#9fb6cc;font-size:22px;line-height:1;padding:0 2px">×</button></div>'+
+      '<a href="http://192.168.4.1/" id="direktLink" style="display:block;margin-top:10px;text-align:center;background:#2f80ed;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:12px">Direkt mit Villa Stoddard Test verbinden</a>';
+      document.body.appendChild(d);d.querySelector('#direktX').onclick=()=>{direktZu=true;d.style.display='none'}}
+    d.style.display='block'};
+  if(broker==='Bibliothek fehlt'){if(direktTimer)clearTimeout(direktTimer);zeigen();return}
+  if(!direktTimer&&!(d&&d.style.display==='block'))direktTimer=setTimeout(zeigen,8000);
+}
+function fernVerbinden(){
+  if(fernClient){try{fernClient.end(true)}catch(e){}fernClient=null}
+  if(!fern||typeof mqtt==='undefined'){fernStatusSetzen(typeof mqtt==='undefined'?'Bibliothek fehlt':'nicht eingerichtet');return}
+  setText('#settingsBroker',fern.host.split('.')[0]+'…');
+  fernStatusSetzen('verbindet');
+  const client=mqtt.connect('wss://'+fern.host+':'+(fern.port||8084)+'/mqtt',{username:fern.benutzer,password:fern.passwort,clientId:'villalabor-web-'+randomHex(6),clean:true,reconnectPeriod:4000,connectTimeout:12000,keepalive:45});
+  fernClient=client;
+  const nurAktuell=fn=>(...a)=>{if(client===fernClient)fn(...a)};
+  client.on('connect',nurAktuell(()=>{
+    const b=fern.basis;
+    client.subscribe([b+'/ergebnis',b+'/gateway',b+'/aktor',b+'/funk',b+'/info',b+'/log',b+'/update'],{qos:0});
+    fernStatusSetzen('verbunden');
+    setTimeout(pollStatus,300);
+  }));
+  client.on('reconnect',nurAktuell(()=>fernStatusSetzen('verbindet')));
+  client.on('offline',nurAktuell(()=>fernStatusSetzen('offline')));
+  client.on('error',nurAktuell(e=>{const t=String(e&&e.message||e);fernStatusSetzen(/auth|Not authorized|Bad user/i.test(t)?'Login falsch':'Fehler')}));
+  client.on('message',nurAktuell((thema,daten)=>{
+    const b=fern.basis,text=new TextDecoder().decode(daten);
+    if(thema===b+'/gateway'){fernZustand.gateway=text.trim()==='online';renderStatus(lastStatus);return}
+    if(thema===b+'/aktor'){fernZustand.villa=text.trim()==='online';renderStatus(lastStatus);return}
+    if(thema===b+'/log'){meldungenUebernehmen(text);return}
+    if(thema===b+'/update'){updStatusText=text;updKarteZeigen();return}
+    if(thema===b+'/info'){const gv=/gw=(\S+)/.exec(text);if(gv){gwVersion=gv[1];updKarteZeigen()}const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
+    if(thema===b+'/funk'){const g=/gw=(-?\d+)/.exec(text),v=/villa=(-?\d+)/.exec(text);fernZustand.funkGw=g?Number(g[1]):0;fernZustand.funkVilla=v?Number(v[1]):0;renderStatus(lastStatus);return}
+    if(thema!==b+'/ergebnis')return;
+    const nl=text.indexOf('\n');if(nl<0)return;
+    const kopf=text.slice(0,nl).split('|'),koerper=text.slice(nl+1);
+    if(kopf.length!==4||kopf[0]!=='S1')return;
+    const offen=fernOffen.get(kopf[1]);if(!offen)return;
+    if(hmacText(fern.schluessel,'S1|'+kopf[1]+'|'+kopf[2]+'\n'+koerper)!==kopf[3].toLowerCase())return;
+    fernOffen.delete(kopf[1]);clearTimeout(offen.timer);
+    offen.fertig(Number(kopf[2])||502,koerper);
+  }));
+}
+function fernNeuVerbinden(){fern=fernLaden();fernVerbinden()}
+function fernWarteAufVerbindung(ms){return new Promise(r=>{if(fernClient&&fernClient.connected)return r(true);const t0=Date.now(),iv=setInterval(()=>{if(fernClient&&fernClient.connected){clearInterval(iv);r(true)}else if(Date.now()-t0>ms){clearInterval(iv);r(false)}},150)})}
+function fernAntwort(code,obj){return new Response(typeof obj==='string'?obj:JSON.stringify(obj),{status:code,headers:{'Content-Type':'application/json'}})}
+
+// Eine Anfrage über den Tunnel (immer nacheinander, das Gateway bearbeitet eine zur Zeit)
+function fernAnfrage(methode,pfad,daten){
+  const lauf=fernKette.then(async()=>{
+    if(!fern)return fernAntwort(503,{status:'error',message:'Fernzugriff nicht eingerichtet'});
+    if(!(await fernWarteAufVerbindung(10000)))return fernAntwort(503,{status:'error',message:'Keine Verbindung zum Broker'});
+    for(let versuch=0;versuch<3;versuch++){
+      const zeit=Math.floor(Date.now()/1000),nonce=randomHex(12),rest=methode+' '+pfad+'\n'+(daten||'');
+      const sig=hmacText(fern.schluessel,'R1|'+zeit+'|'+nonce+'\n'+rest);
+      const ergebnis=await new Promise(fertig=>{
+        const timer=setTimeout(()=>{fernOffen.delete(nonce);fertig({code:504,body:JSON.stringify({status:'error',message:'Keine Antwort von der Villa (Gateway oder Funk).'})})},16000);
+        fernOffen.set(nonce,{timer,fertig:(code,body)=>fertig({code,body})});
+        fernClient.publish(fern.basis+'/anfrage','R1|'+zeit+'|'+nonce+'|'+sig+'\n'+rest,{qos:0});
+      });
+      // "Gateway beschäftigt" -> kurz warten und nochmal
+      if(ergebnis.code===503&&/beschaeftigt/.test(ergebnis.body)&&versuch<2){await new Promise(r=>setTimeout(r,700));continue}
+      return fernAntwort(ergebnis.code,ergebnis.body);
+    }
+  });
+  fernKette=lauf.catch(()=>{});
+  return lauf;
+}
+// V1.1.0: drei Wege – ESP-Seite (192.168.4.1) direkt, App im WLAN der Villa direkt, sonst Internet
+const ESP_SEITE=location.hostname==='192.168.4.1';
+const IN_APP=!!window.VillaApp;
+let appLokal=false;
+function lokalModus(){return ESP_SEITE||(IN_APP&&appLokal)}
+const appWarte=new Map();let appNr=0;
+window.villaAppAntwort=function(nr,code,body){const w=appWarte.get(nr);if(!w)return;appWarte.delete(nr);clearTimeout(w.t);w.fertig(fernAntwort(code||502,body||'{"status":"error","message":"Keine Antwort"}'))};
+function appAnfrage(methode,pfad,daten){return new Promise(fertig=>{const nr=++appNr;const t=setTimeout(()=>{appWarte.delete(nr);fertig(fernAntwort(504,{status:'error',message:'Villa antwortet nicht (WLAN)'}))},15000);appWarte.set(nr,{fertig,t});try{VillaApp.anfrage(nr,methode,pfad,daten)}catch(e){clearTimeout(t);appWarte.delete(nr);fertig(fernAntwort(500,{status:'error',message:'App-Fehler'}))}})}
+window.fetch=function(url,opts){
+  if(typeof url==='string'&&url.startsWith('/')){
+    const methode=(opts&&opts.method)||'GET',pfad=url.split('?')[0],daten=opts&&opts.body?String(opts.body):'';
+    if(!pfad.startsWith('/gw/')&&lokalModus())return ESP_SEITE?fernOrigFetch(url,opts):appAnfrage(methode,pfad,daten);
+    return fernAnfrage(methode,pfad,daten);
+  }
+  return fernOrigFetch(url,opts);
+};
+
+// ---------- Einrichtung ----------
+function fernFormular(zeigen,schliessbar){
+  const c=fern||{};
+  $('#fHost').value=c.host||FERN_STANDARD_HOST;$('#fUser').value=c.benutzer||'';$('#fPass').value=c.passwort||'';$('#fKey').value=c.schluessel||'';$('#fBase').value=c.basis||'villalabor/test1';
+  setText('#fErr','');$('#fLinkText').style.display='none';$('#fClose').style.display=schliessbar?'block':'none';
+  $('#fern').classList.toggle('hide',!zeigen);
+}
+function fernFormularLesen(){return{host:$('#fHost').value.trim().replace(/^[a-z]+:\/\//i,'').replace(/[:\/].*$/,''),port:8084,benutzer:$('#fUser').value.trim(),passwort:$('#fPass').value,schluessel:$('#fKey').value.trim(),basis:$('#fBase').value.trim().replace(/\/+$/,'')}}
+$('#fSave').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Bitte alle Felder ausfüllen.');return}fern=c;fernSpeichern(c);$('#fern').classList.add('hide');fernVerbinden()};
+$('#fLink').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Erst alle Felder ausfüllen.');return}const t=$('#fLinkText');t.value=location.origin+location.pathname+'#einrichtung='+textZuB64url(JSON.stringify(c));t.style.display='block';t.focus();t.select()};
+$('#fClose').onclick=()=>$('#fern').classList.add('hide');
+function fernAusEinfuegen(t){const c=fernAusText(t);if(!c){setText('#fErr','Kein gültiger Einrichtungs-Link.');return false}
+  fern=c;fernSpeichern(c);$('#fEinr').value='';setText('#fErr','');$('#fern').classList.add('hide');fernVerbinden();return true}
+$('#fEinr').addEventListener('input',()=>{const v=$('#fEinr').value;if(/einrichtung=/.test(v))fernAusEinfuegen(v)});
+$('#fEinfuegen').onclick=async()=>{const v=$('#fEinr').value;if(v.trim()){fernAusEinfuegen(v);return}
+  let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(t)fernAusEinfuegen(t);else{setText('#fErr','Zwischenablage nicht lesbar – bitte lange ins Feld oben tippen und „Einsetzen“ wählen.');$('#fEinr').focus()}};
+$('#fernBtn').onclick=()=>{closeSettings();fernFormular(true,true)};
+
+// ---------- Auto-Zu (Standard) ----------
+function sekAusFeldern(minId,secId){return (parseInt($(minId).value||'0',10)||0)*60+(parseInt($(secId).value||'0',10)||0)}
+function sekInFelder(sec,minId,secId){$(minId).value=Math.floor(sec/60);$(secId).value=sec%60}
+async function azSpeichern(){
+  const sec=sekAusFeldern('#azMin','#azSec');if(sec<10||sec>14400){alert('Standard: bitte 10 Sekunden bis 4 Stunden eingeben.');return false}
+  if($('#azOn').checked===lastAutoClose.on&&sec===lastAutoClose.sec)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),on=$('#azOn').checked?'1':'0',nonce=randomHex(16);
+  const sig=hmac(id.secret,'set-auto-close|'+token+'|'+on+'|'+sec+'|'+nonce);
+  const j=await post('/set-auto-close',{token,enabled:on,seconds:String(sec),nonce,signature:sig});
+  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
+  lastAutoClose={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};acSubNeu();return true;
+}
+
+// ---------- Update aus dem Internet (nur Admin) ----------
+let gwVersion='',villaVersion='',updStatusText='',updListe={};
+function updKarteZeigen(){
+  setText('#updGwIst',gwVersion||'– (alte Gateway-Firmware)');setText('#updVillaIst',villaVersion||'–');
+  setText('#updGwNeu',updListe.gateway||'–');setText('#updVillaNeu',updListe.villa||'–');
+  setText('#updStatus',updStatusText||'Noch kein Update gestartet.');
+  const neu=(updListe.gateway&&gwVersion&&updListe.gateway!==gwVersion)||(updListe.villa&&villaVersion&&updListe.villa!==villaVersion);
+  setText('#updSub',updStatusText&&!/fertig|schon aktuell|FEHLER|Abgelehnt/.test(updStatusText)?'Läuft: '+updStatusText:(neu?'Neue Version verfügbar':'Gateway und Villa von GitHub aktualisieren'));
+}
+async function updListeLaden(){
+  try{const t=await (await fetch(GITHUB_BASIS+'firmware/update.txt?t='+Date.now(),{cache:'no-store'})).text();updListe={};
+    for(const z of t.split('\n')){const f=z.trim().split('|');if(f.length>=6)updListe[f[0]]=f[1]}}catch(e){updListe={}}
+  updKarteZeigen();
+}
+async function updBefehl(ziel){
+  if(role!=='admin'){alert('Nur für Admins.');return}
+  if(!confirm('Jetzt '+(ziel==='gateway'?'das Gateway':'die Villa')+' aus dem Internet aktualisieren?'))return;
+  const j=await gwAktion(ziel==='gateway'?'update-gw':'update-villa','');if(!j)return;
+  if(j.status!=='ok'){updStatusText='Abgelehnt: '+(j.message||'Fehler');updKarteZeigen();return}
+  if(!updStatusText.startsWith(ziel+':')||/fertig|schon aktuell|FEHLER/.test(updStatusText))updStatusText=ziel+': Auftrag angenommen …';
+  updKarteZeigen();
+}
+$('#updBtn').onclick=()=>{updListeLaden();updKarteZeigen();$('#updModal').classList.remove('hide')};
+$('#updGwBtn').onclick=()=>updBefehl('gateway');
+$('#updVillaBtn').onclick=()=>updBefehl('villa');
+updListeLaden();
+
+// ---------- Auf/Zu-Verlauf (nur Admin, Villa ab V1.0.3) ----------
+async function verlaufLaden(){
+  const l=$('#histListe');
+  if(role!=='admin'||!(await ensureAuth()))return;
+  l.innerHTML='<div class="modalText">Lade …</div>';
+  const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'list-history|'+token+'|'+nonce);
+  let j;try{j=await post('/list-history',{token,nonce,signature:sig})}catch(e){j={status:'error',message:String(e&&e.message||e)}}
+  if(j.status!=='ok'){l.innerHTML='';const d=document.createElement('div');d.className='modalText';d.textContent=(j._http===404||j._http===403&&/gesperrt/.test(j.message||''))?'Die Villa braucht dafür Firmware V1.0.3.':(j.message||'Verlauf konnte nicht geladen werden');l.appendChild(d);return}
+  const liste=j.eintraege||[];l.innerHTML='';
+  if(!liste.length){l.innerHTML='<div class="modalText">Noch keine Tor-Befehle gespeichert.</div>';return}
+  for(const e of liste){
+    const z=document.createElement('div');z.style.cssText='display:flex;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid #23394c';
+    const p=document.createElement('div');const auf=e.a==='auf';p.textContent=auf?'↑':'↓';p.style.cssText='font-size:22px;font-weight:800;width:22px;text-align:center;color:'+(auf?'var(--green)':'#ff6b78');
+    const r=document.createElement('div');r.style.flex='1';
+    const n=document.createElement('div');n.style.fontWeight='700';n.textContent=(auf?'AUF':'ZU')+' · '+(e.n||'?');
+    const k=document.createElement('div');k.style.cssText='font-size:12px;color:#9fb6cc';
+    let zeit='Uhrzeit unbekannt';if(e.t>0){const d=new Date(e.t*1000);zeit=d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+    k.textContent=zeit+' · über '+e.w;
+    r.appendChild(n);r.appendChild(k);z.appendChild(p);z.appendChild(r);l.appendChild(z)}
+}
+$('#histBtn').onclick=()=>{$('#histModal').classList.remove('hide');verlaufLaden()};
+$('#histNeu').onclick=verlaufLaden;
+
+// ---------- Meldungen des Gateways (nur Admin) ----------
+let meldungen=[];
+function meldungZeit(m){if(m.zeit>0){const d=new Date(m.zeit*1000);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}return 'Start +'+fmtDauer(m.lauf)}
+function meldungFarbe(t){return /verloren|getrennt|nicht erreichbar|fehlgeschlagen|Neustart|Absturz|Watchdog|Spannung|kein Netz/i.test(t)?'#ff6b78':/verbunden|erreichbar|gestartet/i.test(t)?'var(--green)':'#9fb6cc'}
+function meldungenUebernehmen(text){
+  meldungen=String(text||'').split('\n').filter(Boolean).map(z=>{const t=z.split('|');return {zeit:Number(t[0])||0,lauf:Number(t[1])||0,wdh:Number(t[2])||1,text:t.slice(3).join('|')}});
+  const neu=meldungen[0];setText('#logSub',neu?meldungZeit(neu)+' · '+neu.text:'Noch keine Meldungen');meldungenZeigen();
+}
+function meldungenZeigen(){
+  const l=$('#logListe');if(!l)return;
+  if(!meldungen.length){l.innerHTML='<div class="modalText">Noch keine Meldungen empfangen (Gateway braucht neue Firmware).</div>';return}
+  l.innerHTML='';
+  for(const m of meldungen){const z=document.createElement('div');z.style.cssText='padding:9px 2px;border-bottom:1px solid #23394c';
+    const k=document.createElement('div');k.style.cssText='font-size:12px;color:#9fb6cc';k.textContent=meldungZeit(m)+(m.wdh>1?'  ·  '+m.wdh+'×':'');
+    const t=document.createElement('div');t.style.cssText='font-weight:600;color:'+meldungFarbe(m.text);t.textContent=m.text;
+    z.appendChild(k);z.appendChild(t);l.appendChild(z)}
+}
+$('#logBtn').onclick=()=>{meldungenZeigen();$('#logModal').classList.remove('hide')};
+
+// ---------- V1.0.3: Auto-Zu für alle / Meine Auto-Zu-Zeit ----------
+let acAll={known:false,on:false,max:420,mein:420};
+function acAllUebernehmen(s){
+  if(!s||!('ac_all' in s)){acAll.known=false;acSubNeu();return}
+  acAll={known:true,on:!!s.ac_all,max:Number(s.ac_max||420),mein:Number(s.auto_close_seconds||s.ac_max||420)};
+  acSubNeu();
+}
+async function acAllSpeichern(){
+  const max=sekAusFeldern('#acAllMin','#acAllSec');if(max<10||max>14400){alert('Höchstzeit bitte zwischen 10 Sekunden und 4 Stunden.');return false}
+  if($('#acAllOn').checked===acAll.on&&max===acAll.max)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),on=$('#acAllOn').checked?'1':'0',nonce=randomHex(16);
+  const sig=hmac(id.secret,'set-auto-close-all|'+token+'|'+on+'|'+max+'|'+nonce);
+  const j=await post('/set-auto-close-all',{token,enabled:on,max:String(max),nonce,signature:sig});
+  if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.0.3.':'Speichern fehlgeschlagen'));return false}
+  acAll.on=!!j.ac_all;acAll.max=Number(j.ac_max);acAll.known=true;if(acAll.mein>acAll.max)acAll.mein=acAll.max;
+  acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
+}
+function myAcZeigen(){setText('#myAcWert',fmtDauer(Number($('#myAcRegler').value)))}
+$('#myAcRegler').oninput=myAcZeigen;
+async function myAcSpeichern(){
+  if(!acAll.known||!acAll.on)return true;
+  const sec=Math.min(Math.max(parseInt($('#myAcRegler').value,10)||10,10),acAll.max);
+  if(sec===acAll.mein)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),nonce=randomHex(16);
+  const sig=hmac(id.secret,'set-my-auto-close|'+token+'|'+sec+'|'+nonce);
+  const j=await post('/set-my-auto-close',{token,seconds:String(sec),nonce,signature:sig});
+  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
+  acAll.mein=Number(j.auto_close_seconds);acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
+}
+function acSubNeu(){
+  let t;
+  if(acAll.known&&acAll.on)t='Ein · meine Zeit '+fmtDauer(acAll.mein)+' · höchstens '+fmtDauer(acAll.max);
+  else if(lastAutoClose&&lastAutoClose.known)t=lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus';
+  else t='Zeit bis das Tor automatisch schließt';
+  setText('#acSub',t);
+}
+function acMeinBoxZeigen(){const zeigen=acAll.known&&acAll.on;$('#acMeinBox').classList.toggle('hide',!zeigen);
+  if(zeigen){const r=$('#myAcRegler');r.max=String(acAll.max);setText('#myAcRange','10 s bis '+fmtDauer(acAll.max))}}
+$('#acBtn').onclick=()=>{
+  $('#acAllOn').checked=acAll.on;sekInFelder(acAll.max||420,'#acAllMin','#acAllSec');
+  $('#azOn').checked=lastAutoClose.on;sekInFelder(lastAutoClose.sec||300,'#azMin','#azSec');
+  acMeinBoxZeigen();const r=$('#myAcRegler');r.value=String(Math.min(Math.max(acAll.mein,10),acAll.max));myAcZeigen();
+  oeffnen('acModal')};
+$('#acSave').onclick=async()=>{
+  const b=$('#acSave');b.disabled=true;
+  try{
+    if(role==='admin'){if(!(await acAllSpeichern()))return;if(!(await azSpeichern()))return}
+    if(!(await myAcSpeichern()))return;
+    acSubNeu();$('#acModal').classList.add('hide');
+  }finally{b.disabled=false}
+};
+acSubNeu();
+
+// ---------- Benutzerrechte & Zeiten ----------
+const TAGE=['Mo','Di','Mi','Do','Fr','Sa','So'];
+let rechteListe=[],rechteAktuell=null;
+function minZuZeit(m){m=Number(m)||0;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function zeitZuMin(t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?Math.min(1439,Number(m[1])*60+Number(m[2])):-1}
+function tageText(d){if(d===0b0011111)return 'Mo–Fr';if(d===0b1111111)return 'täglich';return TAGE.filter((_,i)=>(d>>i)&1).join(',')}
+function rechteKurz(d){
+  const teile=[];
+  if(d.restricted){[[d.d1,d.s1,d.e1],[d.d2,d.s2,d.e2]].forEach(w=>{if(w[0])teile.push(tageText(w[0])+' '+minZuZeit(w[1])+'–'+minZuZeit(w[2]))});if(!teile.length)teile.push('gesperrt')}else teile.push('immer');
+  if(d.ac)teile.push('Auto-Zu '+fmtDauer(d.acs));
+  if(d.ao)teile.push('Auto-Auf ab '+d.aor+' dBm');
+  return teile.join(' · ');
+}
+async function rechteLaden(){
+  if(role!=='admin'||!(await ensureAuth()))return;
+  const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'list-devices|'+token+'|'+nonce);
+  const box=$('#rightsList');box.innerHTML='<div class="modalText">Lade Handys …</div>';
+  const j=await post('/list-devices',{token,nonce,signature:sig});
+  if(j.status!=='ok'){box.innerHTML='<div class="modalText">'+esc(j.message||'Fehler beim Laden')+'</div>';return}
+  setText('#rightsClock',j.time_valid?'Uhr der Villa: '+(j.clock||'–'):'Achtung: Uhr der Villa noch nicht gestellt – Zeitfenster gelten erst danach.');
+  rechteListe=j.devices||[];
+  if(!rechteListe.length){box.innerHTML='<div class="modalText">Keine Handys gespeichert.</div>';return}
+  box.innerHTML=rechteListe.map((d,i)=>'<div class="rightsRow"><div><div class="rightsName">'+esc(d.name||'Handy')+'<span class="fernBadge">'+(d.role==='admin'?'Admin':'Gast')+'</span>'+(d.current?'<span class="fernBadge">dieses Gerät</span>':'')+'</div><div class="rightsSub">'+esc(rechteKurz(d))+'</div></div><button class="smallBtn" data-recht="'+i+'">Ändern</button></div>').join('');
+  $$('#rightsList [data-recht]').forEach(b=>b.onclick=()=>rechteBearbeiten(rechteListe[Number(b.dataset.recht)]));
+}
+function tageKnoepfe(boxId,wert){
+  const box=$(boxId);box.dataset.wert=String(wert);
+  box.innerHTML=TAGE.map((t,i)=>'<button class="dayBtn'+((wert>>i)&1?' on':'')+'" data-i="'+i+'">'+t+'</button>').join('');
+  box.querySelectorAll('.dayBtn').forEach(b=>b.onclick=()=>{const v=Number(box.dataset.wert)^(1<<Number(b.dataset.i));tageKnoepfe(boxId,v)});
+}
+function rechteBearbeiten(d){
+  rechteAktuell=d;setText('#reTitle',d.name||'Handy');
+  $('#reRestricted').checked=!!d.restricted;
+  tageKnoepfe('#reDays1',d.restricted?d.d1:0b0011111);$('#reS1').value=minZuZeit(d.restricted?d.s1:7*60);$('#reE1').value=minZuZeit(d.restricted?d.e1:18*60);
+  tageKnoepfe('#reDays2',d.d2||0);$('#reS2').value=minZuZeit(d.d2?d.s2:8*60);$('#reE2').value=minZuZeit(d.d2?d.e2:12*60);
+  $('#reWindows').style.display=d.restricted?'block':'none';
+  $('#reAc').checked=!!d.ac;sekInFelder(Number(d.acs||300),'#reAcMin','#reAcSec');
+  $('#reAo').checked=!!d.ao;$('#reAoRssi').value=d.aor||-65;$('#reAoRearm').value=d.aoz||2;
+  $('#rightsEdit').classList.remove('hide');
+}
+$('#reRestricted').onchange=()=>{$('#reWindows').style.display=$('#reRestricted').checked?'block':'none'};
+$('#reSave').onclick=async()=>{
+  const d=rechteAktuell;if(!d)return;
+  const restricted=$('#reRestricted').checked?'1':'0';
+  let d1=Number($('#reDays1').dataset.wert),s1=zeitZuMin($('#reS1').value),e1=zeitZuMin($('#reE1').value);
+  let d2=Number($('#reDays2').dataset.wert),s2=zeitZuMin($('#reS2').value),e2=zeitZuMin($('#reE2').value);
+  if(restricted==='1'&&(s1<0||e1<0||(d2&&(s2<0||e2<0)))){alert('Bitte gültige Uhrzeiten eingeben.');return}
+  if(restricted==='0'){d1=d.d1||0;s1=d.s1||0;e1=d.e1||0;d2=d.d2||0;s2=d.s2||0;e2=d.e2||0}
+  if(!d2){s2=Math.max(0,s2);e2=Math.max(0,e2)}
+  const acs=sekAusFeldern('#reAcMin','#reAcSec'),rssi=parseInt($('#reAoRssi').value,10),rearm=parseInt($('#reAoRearm').value,10);
+  if(acs<10||acs>14400){alert('Auto-Zu: bitte 10 Sekunden bis 4 Stunden.');return}
+  if(!(rssi>=-95&&rssi<=-30)){alert('Auto-Auf-Signal: −95 bis −30 dBm.');return}
+  if(!(rearm>=1&&rearm<=1440)){alert('Auto-Auf-Pause: 1 bis 1440 Minuten.');return}
+  if(!(await ensureAuth()))return;const id=identity();
+  // 1) Zeitfenster
+  const w=[d1,s1,e1,d2,s2,e2].map(String),n1=randomHex(16);
+  const sig1=hmac(id.secret,'set-device-schedule|'+token+'|'+d.id+'|'+restricted+'|'+w.join('|')+'|'+n1);
+  const j1=await post('/set-device-schedule',{token,target_device_id:d.id,restricted,d1:w[0],s1:w[1],e1:w[2],d2:w[3],s2:w[4],e2:w[5],nonce:n1,signature:sig1});
+  if(j1.status!=='ok'){alert(j1.message||'Zeiten konnten nicht gespeichert werden');return}
+  // 2) Auto-Zu / Auto-Auf
+  const ao=$('#reAo').checked?'1':'0',ac=$('#reAc').checked?'1':'0',n2=randomHex(16);
+  const sig2=hmac(id.secret,'set-device-auto|'+token+'|'+d.id+'|'+ao+'|'+rssi+'|'+rearm+'|'+ac+'|'+acs+'|'+n2);
+  const j2=await post('/set-device-auto',{token,target_device_id:d.id,ao,rssi:String(rssi),rearm:String(rearm),ac,acs:String(acs),nonce:n2,signature:sig2});
+  if(j2.status!=='ok'){alert(j2.message||'Automatik konnte nicht gespeichert werden');return}
+  $('#rightsEdit').classList.add('hide');rechteLaden();
+};
+$('#rightsBtn').onclick=()=>{$('#rightsModal').classList.remove('hide');rechteLaden()};
+$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hide'));
+
+// ---------- Start ----------
+fernAusLink();
+fern=fernLaden();
+if(!fern&&!ESP_SEITE&&!IN_APP)fernFormular(true,false);else if(fern)fernVerbinden();
+if(ESP_SEITE||IN_APP)setTimeout(pollStatus,200);
+fernPoll=setInterval(()=>{if(!document.hidden&&(lokalModus()||(fernClient&&fernClient.connected)))pollStatus()},FERN_STATUS_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(fernClient&&!fernClient.connected)fernClient.reconnect();else pollStatus()}});
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// =====================================================================
+//  Villa Stoddard Test · V1.1.0 – neue Einstellungen (Web, App und 192.168.4.1)
+// =====================================================================
+const APP_URL=GITHUB_BASIS+'app/VillaStoddard.apk';
+function signiert(prefix,extra){const id=identity(),nonce=randomHex(16);let c=prefix+'|'+token;if(extra!==undefined&&extra!=='')c+='|'+extra;c+='|'+nonce;return {token,nonce,signature:hmac(id.secret,c)}}
+async function adminPost(pfad,prefix,felder,extra){if(!(await ensureAuth()))return {status:'error',message:'Nicht angemeldet'};return await post(pfad,Object.assign({},felder||{},signiert(prefix,extra)))}
+function zeile(k,v){return '<div class="statusRow"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>'}
+function fmtZeit(t){if(!t)return '–';const d=new Date(t*1000);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+function oeffnen(id){$('#'+id).classList.remove('hide')}
+function zu(id){$('#'+id).classList.add('hide')}
+function einheitAus(sek){if(!sek)return [0,60];if(sek%86400===0)return [sek/86400,86400];if(sek%3600===0)return [sek/3600,3600];return [Math.round(sek/60),60]}
+function qrZeigen(box,text){box.innerHTML='';if(typeof QRCode==='undefined'){box.textContent='QR-Code braucht Internet';box.style.color='#000';return}new QRCode(box,{text,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}
+async function teilen(text,titel){if(IN_APP&&VillaApp.teilen){VillaApp.teilen(text);return}if(navigator.share){try{await navigator.share({title:titel,text});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);alert('Kopiert.')}catch(e){prompt('Kopieren:',text)}}
+
+// ---------- Bedienung (pro Handy) ----------
+function bedienung(){try{return Object.assign({halten:false,vib:true},JSON.parse(localStorage.getItem('villaStdTestBedienung')||'{}'))}catch(e){return {halten:false,vib:true}}}
+function bedSpeichern(b){try{localStorage.setItem('villaStdTestBedienung',JSON.stringify(b))}catch(e){}bedAnzeigen()}
+function bedAnzeigen(){const b=bedienung();setText('#bedSub',(b.halten?'Gedrückt halten':'Antippen')+' · Vibration '+(b.vib?'an':'aus'))}
+window.bedHalten=()=>bedienung().halten;
+window.bedRueckmeldung=(ms)=>{if(!bedienung().vib)return;ms=ms||120;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)VillaApp.vibrieren(ms);else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+$('#bedBtn').onclick=()=>{const b=bedienung();$('#bedHaltenCb').checked=b.halten;$('#bedVibCb').checked=b.vib;oeffnen('bedModal')};
+$('#bedHaltenCb').onchange=()=>{const b=bedienung();b.halten=$('#bedHaltenCb').checked;bedSpeichern(b)};
+$('#bedVibCb').onchange=()=>{const b=bedienung();b.vib=$('#bedVibCb').checked;bedSpeichern(b)};
+$$('.gate').forEach(btn=>{let timer=null;const ab=()=>{clearTimeout(timer);timer=null;btn.style.transform=''};
+  btn.addEventListener('pointerdown',()=>{if(btn.disabled)return;if(!bedienung().halten){bedRueckmeldung(50);return}btn.style.transform='scale(.96)';timer=setTimeout(()=>{timer=null;btn.style.transform='';bedRueckmeldung(60);trigger(btn)},700)});
+  ['pointerup','pointerleave','pointercancel'].forEach(e=>btn.addEventListener(e,ab));
+  btn.addEventListener('contextmenu',e=>{if(bedienung().halten)e.preventDefault()})});
+bedAnzeigen();
+
+// ---------- Auto-Auf ----------
+$('#autoAufBtn').onclick=()=>{oeffnen('rightsModal');rechteLaden()};
+
+// ---------- Geraete: Freigabe, alle anderen abmelden ----------
+async function loadDevices(){
+  if(role!=='admin'||!(await ensureAuth()))return;
+  const box=$('#deviceList');box.innerHTML='<div class="modalText">Lade Geräte …</div>';
+  const j=await adminPost('/list-devices','list-devices',{});
+  if(j.status!=='ok'){box.innerHTML='<div class="modalText">'+esc(j.message||'Fehler beim Laden')+'</div>';return}
+  setText('#settingsDeviceCount',String(j.count||0));
+  const w=(j.devices||[]).filter(d=>d.wartet).length;setText('#wartenHinweis',w?' · '+w+' warten auf Freigabe':'');
+  if(!j.devices||!j.devices.length){box.innerHTML='<div class="modalText">Keine Geräte gespeichert.</div>';return}
+  box.innerHTML=j.devices.map(d=>'<div class="deviceRow" data-id="'+esc(d.id)+'"><div class="deviceTop"><div><div class="deviceRole">'+esc(d.role==='admin'?'ADMIN':'BENUTZER')+(d.current?' · DIESES GERÄT':'')+(d.wartet?' · <span style="color:#ffb55a">WARTET AUF FREIGABE</span>':'')+(d.gesperrt?' · <span style="color:#ff7581">GESPERRT</span>':'')+'</div><div class="deviceId">'+esc(d.id.slice(0,8))+'…'+(d.ablauf?' · gültig bis '+esc(fmtZeit(d.ablauf)):'')+'</div></div></div>'+
+    (d.wartet?'<div class="modalActions" style="margin:0 0 10px"><button class="smallBtn freigeben">Freigeben</button><button class="smallBtn danger ablehnen">Ablehnen</button></div>':'')+
+    '<div class="deviceEdit"><input class="deviceInput" maxlength="28" value="'+esc(d.name||'')+'"><button class="smallBtn saveDevice">Speichern</button><button class="smallBtn danger removeDevice" '+(d.current?'disabled':'')+'>Abmelden</button></div></div>').join('');
+  $$('#deviceList .saveDevice').forEach(b=>b.onclick=()=>renameDevice(b.closest('.deviceRow')));
+  $$('#deviceList .removeDevice').forEach(b=>b.onclick=()=>removeDevice(b.closest('.deviceRow')));
+  $$('#deviceList .freigeben').forEach(b=>b.onclick=()=>freigabe(b.closest('.deviceRow').dataset.id,'1'));
+  $$('#deviceList .ablehnen').forEach(b=>b.onclick=()=>freigabe(b.closest('.deviceRow').dataset.id,'0'));
+}
+async function freigabe(id,ok){const j=await adminPost('/approve-device','approve-device',{target_device_id:id,ok},id+'|'+ok);if(j.status!=='ok'){alert(j.message||'Fehler');return}loadDevices()}
+$('#revokeOthersBtn').onclick=async()=>{if(!confirm('Alle anderen Handys abmelden? Sie müssen sich danach neu mit PIN anmelden.'))return;const j=await adminPost('/revoke-others','revoke-others',{});if(j.status!=='ok'){alert(j.message||'Fehler');return}alert(j.removed+' Gerät(e) abgemeldet.');loadDevices()};
+
+// ---------- Rechte pro Geraet ----------
+const rechteBearbeitenAlt=rechteBearbeiten;
+rechteBearbeiten=function(d){
+  rechteBearbeitenAlt(d);
+  $('#reRole').value=d.role==='admin'?'admin':'guest';$('#reRole').disabled=!!d.current;
+  $('#reRemote').checked=d.fern!==false;$('#reBlocked').checked=!!d.gesperrt;$('#reBlocked').disabled=!!d.current;
+  setText('#reAblauf',d.wartet?'Wartet auf Freigabe (unter „Angemeldete Geräte“).':d.ablauf?'Gast-Zugang gültig bis '+fmtZeit(d.ablauf):'');
+};
+function rechteKurz(d){
+  const teile=[d.role==='admin'?'Admin':'Benutzer'];
+  if(d.gesperrt)teile.push('GESPERRT');if(d.wartet)teile.push('wartet auf Freigabe');
+  if(d.restricted){[[d.d1,d.s1,d.e1],[d.d2,d.s2,d.e2]].forEach(w=>{if(w[0])teile.push(tageText(w[0])+' '+minZuZeit(w[1])+'–'+minZuZeit(w[2]))})}else teile.push('immer');
+  teile.push(d.fern===false?'kein Fernzugriff':'Fernzugriff');
+  if(d.ac)teile.push('Auto-Zu '+fmtDauer(d.acs));
+  if(d.ao)teile.push('Auto-Auf ab '+d.aor+' dBm');
+  if(d.ablauf)teile.push('bis '+fmtZeit(d.ablauf));
+  return teile.join(' · ');
+}
+const reSaveAlt=$('#reSave').onclick;
+$('#reSave').onclick=async()=>{
+  const d=rechteAktuell;if(!d)return;
+  const r=$('#reRole').value,f=$('#reRemote').checked?'1':'0',g=$('#reBlocked').checked?'1':'0';
+  if(r!==(d.role==='admin'?'admin':'guest')||f!==(d.fern===false?'0':'1')||g!==(d.gesperrt?'1':'0')){
+    const j=await adminPost('/set-device-rights','set-device-rights',{target_device_id:d.id,role:r,remote:f,blocked:g},d.id+'|'+r+'|'+f+'|'+g);
+    if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Rechte konnten nicht gespeichert werden'));return}
+  }
+  await reSaveAlt();
+};
+
+// ---------- PINs & neue Gaeste ----------
+let sicherheit={g:false,f:true,geladen:false};
+async function sicherheitLaden(){const j=await adminPost('/info','info',{});if(j.status==='ok'){sicherheit={g:!!j.gaeste_freigabe,f:j.fern!==false,geladen:true}}return j}
+async function sicherheitSetzen(g,f){const j=await adminPost('/set-security','set-security',{guest_approval:g?'1':'0',remote:f?'1':'0'},(g?'1':'0')+'|'+(f?'1':'0'));if(j.status!=='ok'){alert(j.message||'Fehler');return false}sicherheit.g=!!j.gaeste_freigabe;sicherheit.f=!!j.fern;return true}
+$('#pinsBtn').onclick=async()=>{oeffnen('pinsModal');$('#gaesteFreigabe').disabled=true;await sicherheitLaden();$('#gaesteFreigabe').checked=sicherheit.g;$('#gaesteFreigabe').disabled=!sicherheit.geladen};
+$('#gaesteFreigabe').onchange=async()=>{const cb=$('#gaesteFreigabe');cb.disabled=true;if(!(await sicherheitSetzen(cb.checked,sicherheit.f)))cb.checked=!cb.checked;cb.disabled=false};
+
+// ---------- Einmal-Codes ----------
+let codeInfo={};
+function closeTxt(s){return s%60===0?(s/60)+' min':s+' s'}
+function codeShareText(code,g){
+  const bis=g.bis?'\nGültig bis: '+fmtZeit(g.bis)+'.':'';
+  const wlan=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard Test';
+  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Stoddard Test: '+code+'\n\nUnterwegs: '+GITHUB_BASIS+' öffnen (Einrichtungs-Link vom Admin nötig).\nVor Ort: mit dem WLAN "'+wlan+'" verbinden und http://192.168.4.1 öffnen.\nDann deinen Namen eingeben und den Code als PIN verwenden.'+bis+(codeInfo.gast_s?'\nDer Gast-Zugang gilt danach '+fmtDauer(codeInfo.gast_s)+'.':'')+'\n\nDer Code gilt nur für eine Anmeldung.';
+  return 'Dein Einmal-Code für das Tor Villa Stoddard Test: '+code+'\n\n1. Mit dem WLAN "'+wlan+'" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Code unter "Einmal-Code" eingeben und "Tor öffnen" drücken\n\nDer Code gilt nur einmal. Das Tor schließt nach '+closeTxt(g.seconds)+' automatisch.'+bis;
+}
+function renderCodes(){
+  const box=$('#codeGroups');
+  if(!codeData.length){box.innerHTML='<div class="modalText">Keine Codes vorhanden.</div>';return}
+  box.innerHTML=codeData.map((g,gi)=>{const free=g.codes.filter(c=>!c.u).length;
+    const title=g.kind==='guest'?'Gast-Anmeldung, Name Pflicht':'Öffnet einmal, zu nach '+closeTxt(g.seconds);
+    const bis=g.abgelaufen?' <span style="color:#ff7581">abgelaufen</span>':g.bis?' <span style="color:#7f93a6;font-weight:600">bis '+esc(fmtZeit(g.bis))+'</span>':'';
+    return '<div class="codeGroup"><div class="codeHead"><b>'+esc(title)+' <span style="color:#7f93a6;font-weight:600">('+free+'/'+g.codes.length+' frei)</span>'+bis+'</b><button class="smallBtn regenCodes" data-g="'+gi+'">Neu</button></div><div class="codeGrid">'+
+      g.codes.map(c=>'<button class="codeChip'+(c.u||g.abgelaufen?' used':'')+'" data-g="'+gi+'" data-c="'+esc(c.c)+'"'+(c.u||g.abgelaufen?' disabled':'')+'>'+esc(c.c)+'</button>').join('')+'</div></div>'}).join('');
+  $$('#codeGroups .codeChip').forEach(b=>b.onclick=()=>shareCode(b.dataset.c,codeData[Number(b.dataset.g)]));
+  $$('#codeGroups .regenCodes').forEach(b=>b.onclick=()=>regenCodes(Number(b.dataset.g)));
+  codeFormular();
+}
+function codeFormular(){
+  codeData.forEach((g,i)=>{const a=$('#cfA'+i);if(a)a.value=g.anzahl!==undefined?g.anzahl:g.codes.length;const z=$('#cfZ'+i);if(z)z.value=Math.round(g.seconds/6)/10});
+  const e=einheitAus(codeInfo.einloese_s||0),g=einheitAus(codeInfo.gast_s||0);
+  $('#cfEin').value=e[0];$('#cfEinE').value=String(e[1]);$('#cfGast').value=g[0];$('#cfGastE').value=String(g[1]);
+}
+async function loadCodes(){
+  if(role!=='admin'||!(await ensureAuth()))return;
+  $('#codeGroups').innerHTML='<div class="modalText">Lade Codes …</div>';
+  const j=await adminPost('/list-codes','list-codes',{});
+  if(j.status!=='ok'){$('#codeGroups').innerHTML='<div class="modalText">'+esc(j.message||'Fehler')+'</div>';return}
+  codeData=j.groups||[];codeInfo=j;renderCodes();
+}
+$('#cfSave').onclick=async()=>{
+  const a=[0,1,2,3].map(i=>parseInt($('#cfA'+i).value||'0',10));
+  const z=[0,1,2].map(i=>Math.round(parseFloat($('#cfZ'+i).value||'0')*60));
+  const ein=Math.round(parseFloat($('#cfEin').value||'0')*Number($('#cfEinE').value)),gast=Math.round(parseFloat($('#cfGast').value||'0')*Number($('#cfGastE').value));
+  if(a.some(x=>!(x>=0&&x<=10))){alert('Anzahl: 0 bis 10');return}
+  if(z.some(x=>!(x>=10&&x<=14400))){alert('Auto-Zu: 10 Sekunden bis 4 Stunden');return}
+  if((ein&&ein<60)||(gast&&gast<60)||ein>366*86400||gast>366*86400){alert('Zeiten: mindestens 1 Minute, höchstens 366 Tage (0 = unbegrenzt)');return}
+  if(a.some((x,i)=>codeData[i]&&x!==codeData[i].anzahl)&&!confirm('Gruppen mit neuer Anzahl werden neu erzeugt – verteilte Codes dieser Gruppen gelten dann nicht mehr. Weiter?'))return;
+  const counts=a.join(','),close=z.join(',');
+  const j=await adminPost('/set-codes-config','set-codes-config',{counts,close,redeem:String(ein),guest:String(gast)},counts+'|'+close+'|'+ein+'|'+gast);
+  if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler'));return}
+  codeData=j.groups||[];codeInfo=j;renderCodes();alert('Gespeichert.');
+};
+
+// ---------- WLAN & Heimnetz ----------
+async function gwInfo(){if(!fernClient||!fernClient.connected)return {status:'error',message:'Gateway nur über das Internet erreichbar (Broker nicht verbunden)'};try{return await (await fernAnfrage('POST','/gw/info','')).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}}
+async function gwAktion(aktion,d){
+  if(!fernClient||!fernClient.connected){alert('Dafür muss der Fernzugriff (Broker) verbunden sein.');return null}
+  const tn=randomHex(16);
+  const t=await adminPost('/gw-ticket','gw-ticket',{aktion,tn,d},aktion+'|'+tn+'|'+d);
+  if(t.status!=='ok'){alert(t.message||(t._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Keine Admin-Freigabe'));return null}
+  const body=new URLSearchParams({tn,t:String(t.t),ticket:t.ticket,d}).toString();
+  try{return await (await fernAnfrage('POST','/gw/'+aktion,body)).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}
+}
+$('#wlanBtn').onclick=async()=>{
+  oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard Test';$('#apPw').value='';$('#gwPw').value='';
+  $('#gwScanListe').innerHTML='';setText('#gwWlanIst','Lade …');const g=gwOnline()?await gwInfo():{status:'error',message:'Gateway ist gerade nicht im Internet – „Netzwerke suchen“ fragt es per Funk über die Villa (im WLAN der Villa).'};
+  if(g.status!=='ok'){setText('#gwWlanIst',g.message||'Gateway nicht erreichbar');return}
+  setText('#gwWlanIst','Verbunden mit „'+g.wlan+'“ · '+g.rssi+' dBm · Kanal '+g.kanal+(g.wlan_eigen?' · eigenes WLAN, Ersatz: „'+g.wlan2+'“':' · eingebaute WLANs: „'+g.wlan1+'“ / „'+g.wlan2+'“'));
+  $('#gwSsid').value=g.wlan_eigen?g.wlan1:'';
+};
+$('#apSave').onclick=async()=>{
+  const ssid=$('#apSsid').value.trim(),pw=$('#apPw').value;
+  if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw.length<8||pw.length>63){alert('Passwort: 8 bis 63 Zeichen');return}
+  if(!confirm('WLAN der Villa auf „'+ssid+'“ ändern? Die Villa startet neu, alle Handys müssen sich neu verbinden.'))return;
+  const j=await adminPost('/set-ap-wifi','set-ap-wifi',{ssid,password:pw},ssid+'|'+pw);
+  if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler'));return}
+  alert('Gespeichert – die Villa startet neu. Bitte mit dem WLAN „'+ssid+'“ verbinden.');zu('wlanModal');
+};
+// V1.1.1: Gateway ueber Internet (Broker) oder per Funk ueber die Villa
+function gwOnline(){return !!(fernClient&&fernClient.connected&&fernZustand.gateway===true)}
+async function gwFunk(aktion,d){
+  const j=await adminPost('/gw-funk','gw-funk',{aktion,d},aktion+'|'+d);
+  if(j.status!=='ok')return {status:'error',message:j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.1.':j._http===403?'Per Funk nur im WLAN der Villa möglich.':'Fehler')};
+  for(let i=0;i<25;i++){await new Promise(r=>setTimeout(r,i<3?1500:800));
+    const e=await adminPost('/gw-funk-ergebnis','gw-funk-ergebnis',{});
+    if(e._http===202||e.status==='wartet')continue;return e}
+  return {status:'error',message:'Gateway antwortet nicht'};
+}
+function netzZeigen(liste,quelle){
+  const box=$('#gwScanListe');
+  if(!liste||!liste.length){box.innerHTML='<div class="modalText">Keine Netzwerke gefunden.</div>';return}
+  box.innerHTML='<div class="fernNote">'+esc(quelle)+' · antippen zum Übernehmen</div>'+liste.map(z=>{const t=z.split(',');const r=Number(t[0]),k=t[1],v=t[2]==='1',n=t.slice(3).join(',');const q=r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂';
+    return '<button class="deviceRow netzZeile" data-n="'+esc(n)+'" style="text-align:left;color:#fff;display:flex;justify-content:space-between;gap:10px"><span><b>'+esc(n)+'</b><br><span style="color:#7f93a6;font-size:12px">Kanal '+esc(k)+(v?' · verschlüsselt':' · offen')+'</span></span><span style="color:'+(r>=-70?'var(--green)':r>=-80?'#ffb55a':'#ff7581')+';font-weight:800;white-space:nowrap">'+q+' '+r+' dBm</span></button>'}).join('');
+  $$('#gwScanListe .netzZeile').forEach(b=>b.onclick=()=>{$('#gwSsid').value=b.dataset.n;$('#gwPw').value='';$('#gwPw').focus()});
+}
+$('#gwScan').onclick=async()=>{
+  const b=$('#gwScan');b.disabled=true;b.textContent='Suche läuft … (ca. 5 s)';$('#gwScanListe').innerHTML='';
+  try{
+    let j;
+    if(gwOnline()){try{j=await (await fernAnfrage('POST','/gw/scan','')).json()}catch(e){j={status:'error'}}if(j.status==='ok'){netzZeigen(j.netze,'Gefunden vom Gateway (über Internet)');return}}
+    j=await gwFunk('suchen','');
+    if(j.status==='ok')netzZeigen(j.netze,'Gefunden vom Gateway (per Funk über die Villa)');
+    else $('#gwScanListe').innerHTML='<div class="modalText">'+esc(j.message||'Suche fehlgeschlagen')+'</div>';
+  }finally{b.disabled=false;b.textContent='Netzwerke suchen (Gateway)'}
+};
+$('#gwWlanSave').onclick=async()=>{
+  const ssid=$('#gwSsid').value.trim(),pw=$('#gwPw').value;
+  if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw&&(pw.length<8||pw.length>63)){alert('Passwort: 8 bis 63 Zeichen (leer = offenes WLAN)');return}
+  if(!confirm('Heim-WLAN des Gateways auf „'+ssid+'“ ändern? Das Gateway startet neu (ca. 1 Minute offline).'))return;
+  const j=gwOnline()?await gwAktion('wlan',ssid+'\n'+pw):await gwFunk('wlan',ssid+'\n'+pw);if(!j)return;
+  if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Gespeichert – das Gateway startet neu.');zu('wlanModal');
+};
+$('#gwWlanReset').onclick=async()=>{if(!confirm('Eigenes Heim-WLAN löschen und wieder die eingebauten WLANs benutzen?'))return;const j=gwOnline()?await gwAktion('wlan-zurueck',''):await gwFunk('wlan-zurueck','');if(!j)return;if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Zurückgesetzt – das Gateway startet neu.');zu('wlanModal')};
+$('#gwNeustart').onclick=async()=>{if(!confirm('Gateway jetzt neu starten? Fernzugriff ist ca. 1 Minute weg.'))return;const j=gwOnline()?await gwAktion('neustart',''):await gwFunk('neustart','');if(j)alert(j.status==='ok'?'Gateway startet neu.':(j.message||'Fehler'))};
+
+// ---------- Funkverbindung ----------
+function funkZeigen(v,g){
+  let h='';
+  if(v&&v.status==='ok'){h+=zeile('Villa: Status',v.gekoppelt?(v.verbunden?'gekoppelt · verbunden':'gekoppelt · keine Verbindung'):'ENTKOPPELT')+zeile('Signal (Villa hört Gateway)',v.rssi?v.rssi+' dBm':'–')+zeile('Funkmodus',v.modus+(v.verschluesselt?' · verschlüsselt':''))+zeile('Kanal',String(v.kanal||'–'))+zeile('MAC Villa',v.eigene_mac)+zeile('MAC Gateway',v.gateway_mac)+zeile('Letzter Kontakt',v.verbunden?'vor '+v.letzter_kontakt_s+' s':'–')}
+  else h+=zeile('Villa',v&&v.message||'nicht erreichbar');
+  if(g&&g.status==='ok')h+=zeile('Signal (Gateway hört Villa)',g.funk_gw?g.funk_gw+' dBm':'–')+zeile('Gateway: Villa',g.villa_online?'online':'offline')+zeile('Gateway-WLAN',g.wlan+' · '+g.rssi+' dBm · Kanal '+g.kanal);
+  else if(g)h+=zeile('Gateway',g.message||'nicht erreichbar');
+  $('#funkListe').innerHTML=h;
+}
+async function funkLaden(){$('#funkListe').innerHTML='<div class="modalText">Lade …</div>';const v=await adminPost('/funk-info','funk-info',{});const g=lokalModus()&&!(fernClient&&fernClient.connected)?null:await gwInfo();funkZeigen(v.status==='ok'?v:{message:v._http===404?'Villa braucht Firmware V1.1.0':v.message},g)}
+async function funkAktion(a){const j=await adminPost('/funk-aktion','funk-aktion',{action:a},a);if(j.status!=='ok'){alert(j.message||'Fehler');return}funkZeigen(j,null);if(a==='neu')setTimeout(funkLaden,5000)}
+$('#funkBtn').onclick=()=>{oeffnen('funkModal');funkLaden()};
+$('#funkNeuLaden').onclick=funkLaden;
+$('#funkKoppeln').onclick=()=>funkAktion('koppeln');
+$('#funkNeu').onclick=()=>{if(confirm('Funk neu koppeln? Die Verbindung ist ein paar Sekunden weg.'))funkAktion('neu')};
+$('#funkEntkoppeln').onclick=()=>{if(confirm('Funk entkoppeln? Die Villa ist dann übers Internet nicht mehr erreichbar.'))funkAktion('entkoppeln')};
+
+// ---------- Fernzugriff ----------
+function fernLink(){const c=fern||fernLaden();return c?GITHUB_BASIS+'#einrichtung='+textZuB64url(JSON.stringify(c)):''}
+$('#fernMenuBtn').onclick=async()=>{
+  oeffnen('fernModal');setText('#fernIst',fern?(fernZustand.broker+' · '+fern.host.split('.')[0]+'…'):'nicht eingerichtet');
+  $('#fernQr').style.display='none';$('#fernLinkText').style.display='none';
+  if(role==='admin'){const cb=$('#fernGlobalCb');cb.disabled=true;await sicherheitLaden();cb.checked=sicherheit.f;cb.disabled=!sicherheit.geladen}
+};
+$('#fernGlobalCb').onchange=async()=>{const cb=$('#fernGlobalCb');if(!cb.checked&&!lokalModus()&&!confirm('Fernzugriff ausschalten? Einschalten geht dann nur im WLAN der Villa.')){cb.checked=true;return}cb.disabled=true;if(!(await sicherheitSetzen(sicherheit.g,cb.checked)))cb.checked=!cb.checked;cb.disabled=false};
+$('#fernZugangBtn').onclick=()=>{zu('fernModal');closeSettings();fernFormular(true,true)};
+$('#fernLinkBtn').onclick=()=>{const l=fernLink();if(!l){alert('Fernzugriff ist auf diesem Gerät nicht eingerichtet.');return}const t=$('#fernLinkText');t.value=l;t.style.display='block';const q=$('#fernQr');q.style.display='block';qrZeigen(q,l)};
+$('#fernTeilen').onclick=()=>{const l=fernLink();if(!l){alert('Fernzugriff ist auf diesem Gerät nicht eingerichtet.');return}teilen('Villa Stoddard Test – Fernzugriff einrichten (nicht weitergeben):\n'+l,'Villa Stoddard Test')};
+$('#fernBtn').onclick=()=>{closeSettings();fernFormular(true,true)};
+
+// ---------- Firmware-Update ----------
+$('#updSuchen').onclick=async()=>{setText('#updStatus','Suche …');await updListeLaden();const neu=(updListe.gateway&&gwVersion&&updListe.gateway!==gwVersion)||(updListe.villa&&villaVersion&&updListe.villa!==villaVersion);setText('#updStatus',Object.keys(updListe).length?(neu?'Neue Version verfügbar.':'Alles aktuell.'):'Update-Liste nicht erreichbar (Internet?).')};
+async function sha256Hex(buf){if(crypto.subtle){const d=await crypto.subtle.digest('SHA-256',buf);return hex(new Uint8Array(d))}return hex(shaBytes(new Uint8Array(buf)))}
+$('#updDateiBtn').onclick=async()=>{
+  const f=$('#updDatei').files[0];if(!f){alert('Bitte zuerst eine .bin-Datei wählen.');return}
+  if(!lokalModus()){alert('Datei-Update geht nur im WLAN der Villa (App oder Seite 192.168.4.1). Übers Internet: „Villa von GitHub“.');return}
+  if(!confirm('„'+f.name+'“ ('+Math.round(f.size/1024)+' KB) auf die Villa spielen?'))return;
+  if(!(await ensureAuth()))return;
+  const buf=await f.arrayBuffer(),sha=await sha256Hex(buf),id=identity(),nonce=randomHex(16),size=String(buf.byteLength);
+  const sig=hmac(id.secret,'ota|'+token+'|'+size+'|'+sha+'|'+nonce);
+  const q='token='+token+'&size='+size+'&sha256='+sha+'&nonce='+nonce+'&signature='+sig;
+  setText('#updDateiStatus','Übertrage … bitte warten');
+  try{
+    let j;
+    if(ESP_SEITE){const fd=new FormData();fd.append('firmware',new Blob([buf]),'firmware.bin');const r=await fernOrigFetch('/ota?'+q,{method:'POST',body:fd});j=await r.json()}
+    else{let b='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));j=await new Promise(res=>{window.villaAppOtaFertig=(code,body)=>{try{res(JSON.parse(body))}catch(e){res({status:'error',message:'HTTP '+code})}};VillaApp.otaHochladen(q,btoa(b))})}
+    setText('#updDateiStatus',j.status==='ok'?'Fertig – die Villa startet neu.':(j.message||'Fehler'));
+  }catch(e){setText('#updDateiStatus','Fehler: '+(e.message||e))}
+};
+
+// ---------- Neustart & Werkseinstellungen ----------
+$('#sysBtn').onclick=()=>{$('#resetText').value='';oeffnen('sysModal')};
+$('#villaNeustart').onclick=async()=>{if(!confirm('Villa jetzt neu starten?'))return;const j=await adminPost('/restart','restart',{});alert(j.status==='ok'?'Villa startet neu (ca. 15 s).':(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler')))};
+$('#resetBtn').onclick=async()=>{if($('#resetText').value.trim()!=='RESET'){alert('Bitte RESET eintippen.');return}if(!confirm('Wirklich ALLES in der Villa zurücksetzen?'))return;const j=await adminPost('/factory-reset','factory-reset',{confirm:'RESET'},'RESET');if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Villa wird zurückgesetzt und startet neu. Danach mit den Standard-PINs neu anmelden.');localStorage.removeItem('villaStdTestWebIdentity');location.reload()};
+
+// ---------- Info ----------
+$('#infoBtn').onclick=async()=>{
+  oeffnen('infoModal');const box=$('#infoListe');box.innerHTML='<div class="modalText">Lade …</div>';
+  let h='<div class="statusCard">'+zeile('Webseite',WEB_VERSION)+(IN_APP?zeile('App',VillaApp.version()):'')+zeile('Verbindung',lokalModus()?'WLAN direkt':'Internet (Broker)')+zeile('Villa-Firmware',villaVersion||'–')+zeile('Gateway-Firmware',gwVersion||'–')+'</div>';
+  if(role==='admin'){
+    const v=await adminPost('/info','info',{});
+    if(v.status==='ok')h+='<div class="statusCard detailsCard">'+zeile('Villa läuft seit',fmtDauer(v.uptime_s))+zeile('Letzter Start',v.reset)+zeile('Uhr',v.time_valid?v.clock:'nicht gestellt')+zeile('Freier Speicher',Math.round(v.heap/1024)+' KB (min. '+Math.round(v.heap_min/1024)+' KB)')+zeile('Firmware-Größe',Math.round(v.sketch/1024)+' KB · frei '+Math.round(v.sketch_frei/1024)+' KB')+zeile('WLAN',v.ssid+' · '+v.clients+' verbunden')+zeile('Gespeicherte Handys',String(v.devices))+zeile('MAC (WLAN)',v.ap_mac)+zeile('MAC (Funk)',v.sta_mac)+zeile('Chip',v.chip)+'</div>';
+    const g=await gwInfo();
+    if(g.status==='ok')h+='<div class="statusCard detailsCard">'+zeile('Gateway läuft seit',fmtDauer(g.uptime_s))+zeile('Letzter Start',g.reset)+zeile('Heim-WLAN',g.wlan+' · '+g.rssi+' dBm')+zeile('IP',g.ip)+zeile('Freier Speicher',Math.round(g.heap/1024)+' KB')+zeile('MAC (Funk)',g.funk_mac)+'</div>';
+  }
+  box.innerHTML=h;
+};
+
+// ---------- App ----------
+let appNeueste='';
+async function appVersionLaden(){try{const r=await fernOrigFetch(GITHUB_BASIS+'app/version.txt?t='+Date.now(),{cache:'no-store'});appNeueste=(r.ok?await r.text():'').trim().split('\n')[0]}catch(e){appNeueste=''}return appNeueste}
+$('#appBtn').onclick=async()=>{
+  oeffnen('appModal');const ist=IN_APP?VillaApp.version():'(Webseite)';setText('#appIst',ist);setText('#appNeu','…');
+  qrZeigen($('#appQr'),APP_URL);
+  const neu=await appVersionLaden();setText('#appNeu',neu||'nicht erreichbar');
+  $('#appUpdBtn').textContent=IN_APP?(neu&&neu!==ist?'App-Update auf '+neu+' laden':'App ist aktuell – trotzdem laden'):'Android-App herunterladen';
+};
+$('#appUpdBtn').onclick=()=>{if(IN_APP&&VillaApp.oeffnen)VillaApp.oeffnen(APP_URL);else location.href=APP_URL};
+$('#appLinkKopie').onclick=async()=>{try{await navigator.clipboard.writeText(APP_URL);alert('Link kopiert.')}catch(e){prompt('Link:',APP_URL)}};
+$('#appTeilen').onclick=()=>teilen('Villa Stoddard Test – Android-App:\n'+APP_URL+'\n\niPhone: '+GITHUB_BASIS+' öffnen und zum Home-Bildschirm hinzufügen.','Villa Stoddard Test App');
+if(IN_APP)appVersionLaden().then(n=>{if(n&&n!==VillaApp.version())setText('#appSub','Update verfügbar: '+n)});
+
+// ---------- Anzeige je nach Weg ----------
+const direktHinweisAlt=direktHinweis;
+direktHinweis=function(b){if(lokalModus()){const d=document.getElementById('direktBanner');if(d)d.style.display='none';return}direktHinweisAlt(b)};
+if(ESP_SEITE){$('#direktKarte').classList.add('hide');setText('#reconnectSub','Seite neu laden')}
+if(IN_APP){
+  const pruefe=()=>{let neu=false;try{neu=!!VillaApp.lokal()}catch(e){}if(neu!==appLokal){appLokal=neu;token='';authEsp=0;pollStatus()}};
+  pruefe();setInterval(pruefe,4000);
+  $('#direktKarte').classList.add('hide');
+}
+
+// ---------- V1.1.2: WLAN & Heimnetz wie bei Garage Tobi ----------
+function balken(r){const n=r>=-60?4:r>=-70?3:r>=-80?2:1;let h='<span style="display:inline-flex;align-items:flex-end;gap:2px;height:16px">';for(let i=1;i<=4;i++)h+='<span style="display:inline-block;width:4px;height:'+(i*4)+'px;border-radius:1px;background:'+(i<=n?'currentColor':'rgba(255,255,255,.15)')+'"></span>';return h+'</span>'}
+function rssiFarbe(r){return r>=-67?'var(--green)':r>=-80?'#ffb55a':'#ff7581'}
+async function heimStatusLaden(){
+  const box=$('#heimStatus');box.innerHTML='<div class="modalText">Lade …</div>';
+  let st=null,weg='';
+  if(gwOnline()){const g=await gwInfo();if(g.status==='ok'){st={verbunden:true,netz:g.wlan,ip:g.ip,rssi:g.rssi,kanal:g.kanal,uhr:g.uhr>1700000000,eigen:g.wlan_eigen,w1:g.wlan1,w2:g.wlan2,broker:true,version:g.version,grund:''};weg='über Internet'}}
+  if(!st&&lokalModus()){const j=await gwFunk('status','');
+    if(j.status==='ok'){const z=String(j.message||'').split('\n');const l=(j.netze||[]);
+      st={verbunden:l[0]==='1',netz:l[1]||'–',ip:l[2]||'–',rssi:Number(l[3]||0),kanal:l[4]||'–',uhr:l[5]==='1',grund:l[6]||'',eigen:l[7]==='1',w1:l[8]||'',w2:l[9]||'',broker:l[10]==='1',version:l[11]||''};weg='per Funk über die Villa'}
+    else{box.innerHTML=zeile('Gateway',j.message||'nicht erreichbar');return}}
+  if(!st){box.innerHTML=zeile('Gateway','nicht erreichbar')+'<div class="fernNote">Das Gateway ist nicht im Internet. Per Funk geht es nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
+  const rot=(k,v,gut)=>'<div class="statusRow"><span>'+esc(k)+'</span><strong style="color:'+(gut?'var(--green)':'#ff7581')+'">'+esc(v)+'</strong></div>';
+  box.innerHTML=rot('Status',st.verbunden?'verbunden':'NICHT verbunden',st.verbunden)+zeile('Netz',st.netz+(st.verbunden?'':' (versucht)'))+
+    (st.verbunden?zeile('Adresse',st.ip)+'<div class="statusRow"><span>Signal</span><strong style="color:'+rssiFarbe(st.rssi)+'">'+balken(st.rssi)+' '+st.rssi+' dBm · Kanal '+esc(st.kanal)+'</strong></div>':rot('Letzter Fehler',st.grund||'–',false))+
+    rot('Internet-Uhr',st.uhr?'gestellt':'nicht gestellt',st.uhr)+rot('Fernzugriff (Broker)',st.broker?'verbunden':'nicht verbunden',st.broker)+
+    zeile('WLANs',(st.eigen?'eigenes: „'+st.w1+'“, Ersatz: „'+st.w2+'“':'eingebaut: „'+st.w1+'“ / „'+st.w2+'“'))+zeile('Abgefragt',weg);
+}
+// Status per Funk: erste Zeile "OK", Rest in netze[] (Zeilen)
+function netzZeigen(liste,quelle){
+  const box=$('#gwScanListe');
+  setText('#gwScanHinweis',quelle);
+  if(!liste||!liste.length){box.innerHTML='<div class="modalText">Keine Netzwerke gefunden.</div>';return}
+  const netze=liste.map(z=>{const t=z.split(',');return {r:Number(t[0]),k:t[1],v:t[2]==='1',n:t.slice(3).join(',')}}).sort((a,b)=>b.r-a.r);
+  box.innerHTML=netze.map(x=>'<button class="deviceRow netzZeile" data-n="'+esc(x.n)+'" data-v="'+(x.v?1:0)+'" style="text-align:left;color:#fff;display:flex;align-items:center;gap:12px;padding:13px 15px"><span style="color:'+rssiFarbe(x.r)+';width:26px;flex:0 0 26px;display:flex;align-items:center">'+balken(x.r)+'</span><span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.n)+(x.v?' 🔒':'')+'</b><span style="color:#7f93a6;font-size:12px">Kanal '+esc(x.k)+'</span></span><span style="color:#9fb0c2;font-size:13px;white-space:nowrap">'+x.r+' dBm</span></button>').join('');
+  $$('#gwScanListe .netzZeile').forEach(b=>b.onclick=()=>pwOeffnen(b.dataset.n,b.dataset.v==='1'));
+}
+function pwOeffnen(name,verschluesselt){
+  setText('#pwTitel',name||'WLAN manuell');$('#gwSsid').value=name||'';$('#gwSsid').style.display=name?'none':'';
+  $('#gwPw').value='';$('#gwPw').type='password';$('#gwPwZeigen').checked=false;$('#gwPw').style.display=verschluesselt===false?'none':'';
+  setText('#pwStatus','Das Gateway testet die Verbindung zuerst. Nur wenn sie klappt, wird sie gespeichert – sonst bleibt das alte WLAN.');
+  $('#gwWlanSave').disabled=false;oeffnen('pwModal');if(name)$('#gwPw').focus();else $('#gwSsid').focus();
+}
+$('#gwPwZeigen').onchange=()=>{$('#gwPw').type=$('#gwPwZeigen').checked?'text':'password'};
+$('#gwManuell').onclick=()=>pwOeffnen('',true);
+async function netzSuchen(){
+  const b=$('#gwScan');b.disabled=true;b.textContent='Sucht …';$('#gwScanListe').innerHTML='<div class="modalText">Gateway sucht Netze … (ca. 5 s)</div>';
+  try{
+    let j;
+    if(gwOnline()){try{j=await (await fernAnfrage('POST','/gw/scan','')).json()}catch(e){j={status:'error'}}if(j.status==='ok'){netzZeigen(j.netze,'Gefunden vom Gateway (über Internet) · antippen zum Verbinden');return}}
+    if(!lokalModus()){$('#gwScanListe').innerHTML='<div class="modalText">Gateway nicht erreichbar. Ohne Internet geht die Suche nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
+    j=await gwFunk('suchen','');
+    if(j.status==='ok')netzZeigen(j.netze,'Gefunden vom Gateway (per Funk über die Villa) · antippen zum Verbinden');
+    else $('#gwScanListe').innerHTML='<div class="modalText">'+esc(j.message||'Suche fehlgeschlagen')+'</div>';
+  }finally{b.disabled=false;b.textContent='Suchen'}
+}
+$('#gwScan').onclick=netzSuchen;
+$('#heimNeu').onclick=heimStatusLaden;
+$('#wlanBtn').onclick=()=>{oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard Test';$('#apPw').value='';heimStatusLaden().then(netzSuchen)};
+$('#gwWlanSave').onclick=async()=>{
+  const ssid=$('#gwSsid').value.trim(),pw=$('#gwPw').style.display==='none'?'':$('#gwPw').value;
+  if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw&&(pw.length<8||pw.length>63)){alert('Passwort: 8 bis 63 Zeichen');return}
+  const btn=$('#gwWlanSave');btn.disabled=true;
+  let j;
+  if(lokalModus()&&!gwOnline()){setText('#pwStatus','Gateway testet die Verbindung zu „'+ssid+'“ … (bis 20 s)');j=await gwFunk('wlan',ssid+'\n'+pw)}
+  else if(gwOnline()){if(!confirm('Das Gateway startet neu und verbindet sich mit „'+ssid+'“. Klappt es nicht, nimmt es wieder das bisherige WLAN. Weiter?')){btn.disabled=false;return}setText('#pwStatus','Wird gespeichert …');j=await gwAktion('wlan',ssid+'\n'+pw)}
+  else{setText('#pwStatus','Gateway nicht erreichbar – bitte im WLAN der Villa versuchen.');btn.disabled=false;return}
+  btn.disabled=false;
+  if(!j)return;
+  const ok=j.status==='ok';
+  $('#pwStatus').innerHTML='<b style="color:'+(ok?'var(--green)':'#ff7581')+'">'+esc(j.message||(ok?'Gespeichert – Gateway startet neu.':'Fehler'))+'</b>';
+  if(ok)setTimeout(()=>{zu('pwModal');heimStatusLaden()},9000);
+};
+$('#gwWlanReset').onclick=async()=>{if(!confirm('Eigenes Heimnetz trennen und wieder die eingebauten WLANs benutzen? Das Gateway startet neu.'))return;const j=gwOnline()?await gwAktion('wlan-zurueck',''):lokalModus()?await gwFunk('wlan-zurueck',''):{status:'error',message:'Gateway nicht erreichbar'};if(!j)return;alert(j.status==='ok'?'Getrennt – das Gateway startet neu.':(j.message||'Fehler'));if(j.status==='ok')setTimeout(heimStatusLaden,12000)};
+
+</script>
+</body></html>

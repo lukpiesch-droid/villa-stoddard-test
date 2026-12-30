@@ -168,16 +168,18 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 <div class="winBox" id="acMeinBox" style="margin-top:14px"><div class="winTitle">Meine Zeit (dieses Handy)</div>
 <div style="text-align:center;font-size:30px;font-weight:800;margin:10px 0 4px" id="myAcWert">–</div>
 <input type="range" id="myAcRegler" min="10" max="420" step="5" style="width:100%;accent-color:#2ea8ff;height:36px">
-<div class="fernNote">Erlaubt: <span id="myAcRange">–</span>.</div></div>
+<div class="fernNote">Erlaubt: <span id="myAcRange">–</span>. Die Höchstzeit legt der Admin fest.</div></div>
+<div class="modalText hide" id="acMeinAus" style="margin-top:14px">Für dieses Handy hat der Admin Auto-Zu ausgeschaltet.</div>
 <div class="adminOnly hide">
-<div class="winBox" style="margin-top:14px"><div class="winTitle">Für alle (Obergrenze)</div>
-<label class="checkRow"><input type="checkbox" id="acAllOn"> Auto-Zu für alle fest einschalten</label>
-<div class="timeRow"><div class="winTitle">Höchstzeit Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="acAllMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="acAllSec" min="0" max="59" placeholder="Sekunden"></div>
-<div class="fernNote">Gilt für alle Handys, Gäste und Fernzugriff. Jeder kann darunter eine kürzere Zeit wählen (ab 10 s). 10 s bis 4 h.</div></div>
+<div class="winBox" style="margin-top:14px"><div class="winTitle">Höchstzeit für alle</div>
+<div class="timeRow"><div class="winTitle">Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="acAllMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="acAllSec" min="0" max="59" placeholder="Sekunden"></div>
+<div class="fernNote">Länger kann niemand einstellen. Jeder wählt seine Zeit selbst, von 10 s bis zu dieser Höchstzeit.</div>
+<label class="checkRow"><input type="checkbox" id="acAllOn"> Auto-Zu bei allen fest</label>
+<div class="fernNote">Fest: gilt auch für Handys, bei denen es ausgeschaltet ist.</div></div>
 <div class="winBox" style="margin-top:14px"><div class="winTitle">Standard für neue Handys</div>
 <label class="checkRow"><input type="checkbox" id="azOn"> Auto-Zu eingeschaltet</label>
 <div class="timeRow"><div class="winTitle">Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="azMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="azSec" min="0" max="59" placeholder="Sekunden"></div>
-<div class="fernNote">Gilt, solange ein Handy nichts Eigenes hat. Pro Handy änderbar unter „Geräte, Rechte &amp; Zeiten“.</div></div>
+<div class="fernNote">Gilt für Handys, die sich neu anmelden. Pro Handy änderbar unter „Geräte, Rechte &amp; Zeiten“.</div></div>
 </div>
 <div class="modalActions"><button class="secondaryBtn" data-close="acModal">Abbrechen</button><button class="primaryBtn" id="acSave">Speichern</button></div></div></div>
 
@@ -420,7 +422,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.18-2026-12-30';
+const WEB_VERSION='W1.1.19-2026-12-30';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -644,13 +646,14 @@ $('#fernBtn').onclick=()=>{closeSettings();fernFormular(true,true)};
 function sekAusFeldern(minId,secId){return (parseInt($(minId).value||'0',10)||0)*60+(parseInt($(secId).value||'0',10)||0)}
 function sekInFelder(sec,minId,secId){$(minId).value=Math.floor(sec/60);$(secId).value=sec%60}
 async function azSpeichern(){
-  const sec=sekAusFeldern('#azMin','#azSec');if(sec<10||sec>14400){alert('Standard: bitte 10 Sekunden bis 4 Stunden eingeben.');return false}
-  if($('#azOn').checked===lastAutoClose.on&&sec===lastAutoClose.sec)return true;
+  let sec=sekAusFeldern('#azMin','#azSec');if(sec<10||sec>14400){alert('Standard: bitte 10 Sekunden bis 4 Stunden eingeben.');return false}
+  if(acStd.known)sec=Math.min(sec,acAll.max);
+  const alt=acStd.known?acStd:lastAutoClose;if($('#azOn').checked===alt.on&&sec===alt.sec)return true;
   if(!(await ensureAuth()))return false;const id=identity(),on=$('#azOn').checked?'1':'0',nonce=randomHex(16);
   const sig=hmac(id.secret,'set-auto-close|'+token+'|'+on+'|'+sec+'|'+nonce);
   const j=await post('/set-auto-close',{token,enabled:on,seconds:String(sec),nonce,signature:sig});
   if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
-  lastAutoClose={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};acSubNeu();return true;
+  const neu={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};if(acStd.known)acStd=neu;else lastAutoClose=neu;acSubNeu();return true;
 }
 
 // ---------- Update aus dem Internet (nur Admin) ----------
@@ -818,8 +821,10 @@ $('#logBtn').onclick=()=>{meldungenZeigen();$('#logModal').classList.remove('hid
 
 // ---------- V1.0.3: Auto-Zu für alle / Meine Auto-Zu-Zeit ----------
 let acAll={known:false,on:false,max:420,mein:420};
+let acStd={known:false,on:true,sec:300};   // W1.1.19: Standard fuer neue Handys (Villa ab V1.2.5)
 function acAllUebernehmen(s){
   if(!s||!('ac_all' in s)){acAll.known=false;acSubNeu();return}
+  if('ac_std' in s)acStd={known:true,on:!!s.ac_std,sec:Number(s.ac_std_s||300)};
   acAll={known:true,on:!!s.ac_all,max:Number(s.ac_max||420),mein:Number(s.auto_close_seconds||s.ac_max||420)};
   acSubNeu();
 }
@@ -830,33 +835,35 @@ async function acAllSpeichern(){
   const sig=hmac(id.secret,'set-auto-close-all|'+token+'|'+on+'|'+max+'|'+nonce);
   const j=await post('/set-auto-close-all',{token,enabled:on,max:String(max),nonce,signature:sig});
   if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.0.3.':'Speichern fehlgeschlagen'));return false}
-  acAll.on=!!j.ac_all;acAll.max=Number(j.ac_max);acAll.known=true;if(acAll.mein>acAll.max)acAll.mein=acAll.max;
+  acAll.on=!!j.ac_all;acAll.max=Number(j.ac_max);acAll.known=true;if(acAll.mein>acAll.max)acAll.mein=acAll.max;if(lastAutoClose.sec>acAll.max)lastAutoClose.sec=acAll.max;if(acStd.sec>acAll.max)acStd.sec=acAll.max;
   acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
 }
+// Eigene Zeit: ab Villa V1.2.5 fuer jeden Benutzer mit eingeschaltetem Auto-Zu, davor nur bei "fuer alle fest"
+function acEigene(){return acAll.known&&(acAll.on||(acStd.known&&lastAutoClose.on))}
 function myAcZeigen(){setText('#myAcWert',fmtDauer(Number($('#myAcRegler').value)))}
 $('#myAcRegler').oninput=myAcZeigen;
 async function myAcSpeichern(){
-  if(!acAll.known||!acAll.on)return true;
+  if(!acEigene())return true;
   const sec=Math.min(Math.max(parseInt($('#myAcRegler').value,10)||10,10),acAll.max);
   if(sec===acAll.mein)return true;
   if(!(await ensureAuth()))return false;const id=identity(),nonce=randomHex(16);
   const sig=hmac(id.secret,'set-my-auto-close|'+token+'|'+sec+'|'+nonce);
   const j=await post('/set-my-auto-close',{token,seconds:String(sec),nonce,signature:sig});
   if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
-  acAll.mein=Number(j.auto_close_seconds);acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
+  acAll.mein=Number(j.auto_close_seconds);lastAutoClose.sec=acAll.mein;acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
 }
 function acSubNeu(){
   let t;
-  if(acAll.known&&acAll.on)t='Ein · meine Zeit '+fmtDauer(acAll.mein)+' · höchstens '+fmtDauer(acAll.max);
+  if(acEigene())t='Ein · meine Zeit '+fmtDauer(acAll.mein)+' · höchstens '+fmtDauer(acAll.max);
   else if(lastAutoClose&&lastAutoClose.known)t=lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus';
   else t='Zeit bis das Tor automatisch schließt';
   setText('#acSub',t);
 }
-function acMeinBoxZeigen(){const zeigen=acAll.known&&acAll.on;$('#acMeinBox').classList.toggle('hide',!zeigen);
+function acMeinBoxZeigen(){const zeigen=acEigene();$('#acMeinAus').classList.toggle('hide',!acStd.known||zeigen);$('#acMeinBox').classList.toggle('hide',!zeigen);
   if(zeigen){const r=$('#myAcRegler');r.max=String(acAll.max);setText('#myAcRange','10 s bis '+fmtDauer(acAll.max))}}
 $('#acBtn').onclick=()=>{
   $('#acAllOn').checked=acAll.on;sekInFelder(acAll.max||420,'#acAllMin','#acAllSec');
-  $('#azOn').checked=lastAutoClose.on;sekInFelder(lastAutoClose.sec||300,'#azMin','#azSec');
+  {const v=acStd.known?acStd:lastAutoClose;$('#azOn').checked=v.on;sekInFelder(v.sec||300,'#azMin','#azSec')}
   acMeinBoxZeigen();const r=$('#myAcRegler');r.value=String(Math.min(Math.max(acAll.mein,10),acAll.max));myAcZeigen();
   oeffnen('acModal')};
 $('#acSave').onclick=async()=>{
@@ -901,6 +908,7 @@ $('#reSave').onclick=async()=>{
   if(!d2){s2=Math.max(0,s2);e2=Math.max(0,e2)}
   const acs=sekAusFeldern('#reAcMin','#reAcSec'),rssi=parseInt($('#reAoRssi').value,10),rearm=parseInt($('#reAoRearm').value,10);
   if(acs<10||acs>14400){alert('Auto-Zu: bitte 10 Sekunden bis 4 Stunden.');return}
+  if(acStd.known&&acs>acAll.max){alert('Auto-Zu: höchstens '+fmtDauer(acAll.max)+' (Höchstzeit für alle).');return}
   if(!(rssi>=-95&&rssi<=-30)){alert('Auto-Auf-Signal: −95 bis −30 dBm.');return}
   if(!(rearm>=1&&rearm<=1440)){alert('Auto-Auf-Pause: 1 bis 1440 Minuten.');return}
   if(!(await ensureAuth()))return;const id=identity();

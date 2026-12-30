@@ -287,13 +287,14 @@ function espRoute(id){if(!espOnline(id))return 'OFFLINE';if(currentEsp!==id)retu
 function paintEspCard(id){
   const key=id===1?'A':'B';
   const card=$('#espCard'+key);
-  const wert=id===1?fernZustand.gateway:fernZustand.villa;
+  const lokal=typeof lokalModus==='function'&&lokalModus();
+  const wert=id===1?fernZustand.gateway:(!lokal&&fernZustand.gateway!==true)?null:fernZustand.villa;   // W1.1.17: ohne Gateway ist der Stand der Villa unbekannt
   const online=wert===true;
   if(card){card.classList.toggle('offline',!online);card.classList.remove('selected')}
   setText('#espDot'+key,'●');
   setText('#espRssi'+key,wert===true?'online':wert===false?'offline':'–');
   {const re=$('#espRssi'+key);if(re)re.style.color=wert===true?'var(--green)':wert===false?'#ff6b78':''}
-  setText('#espRoute'+key,id===1&&(typeof lokalModus==='function'&&lokalModus())?(wert===true?'FUNK '+(fernZustand.funkLokal||'?')+' dBm':'FUNK ?'):id===2&&(typeof lokalModus==='function'&&lokalModus())?'WLAN DIREKT':id===1?(fernZustand.broker!=='verbunden'?'BROKER '+fernZustand.broker.toUpperCase():fernZustand.wlanRssi?(fernZustand.gateway===true?'':'ZULETZT ')+wlanText():'INTERNET'):(wert===true?funkText():'FUNK ?'));
+  setText('#espRoute'+key,id===1&&(typeof lokalModus==='function'&&lokalModus())?(wert===true?'FUNK '+(fernZustand.funkLokal||'?')+' dBm':'FUNK ?'):id===2&&(typeof lokalModus==='function'&&lokalModus())?'WLAN DIREKT':id===1?(fernZustand.broker!=='verbunden'?'BROKER '+fernZustand.broker.toUpperCase():fernZustand.wlanRssi?(fernZustand.gateway===true?'':'ZULETZT ')+wlanText():'INTERNET'):(wert===true?funkText():fernZustand.gateway===false?'GATEWAY OFFLINE':'FUNK ?'));
 }
 function updateGateAvailability(){
   $$('.gate').forEach(btn=>{
@@ -320,7 +321,7 @@ function renderStatus(s){
   if(!s&&typeof lokalModus==='function'&&lokalModus()){fernZustand.villa=false;fernZustand.gateway=null}
   const peer=false, count=currentEsp?1:0;
   setText('#onlineCount',String(count));
-  setText('#headerStatus',count>=1?((typeof lokalModus==='function'&&lokalModus())?'Verbunden · WLAN direkt':'Verbunden · über Internet'):(typeof lokalModus==='function'&&lokalModus())?'Suche Villa im WLAN …':fernZustand.broker==='verbunden'?'Warte auf Villa Stoddard Test …':'Verbinde über das Internet …');
+  setText('#headerStatus',count>=1?((typeof lokalModus==='function'&&lokalModus())?'Verbunden · WLAN direkt':'Verbunden · über Internet'):(typeof lokalModus==='function'&&lokalModus())?'Suche Villa im WLAN …':fernZustand.broker==='verbunden'?(fernZustand.gateway===false?'Gateway ist offline':'Warte auf Villa Stoddard Test …'):'Verbinde über das Internet …');
   $('#headerStatus').classList.toggle('offlineText',count===0);
   paintEspCard(1);paintEspCard(2);updateGateAvailability();
   if(!s)return;
@@ -408,7 +409,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.16-2026-12-30';
+const WEB_VERSION='W1.1.17-2026-12-30';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -544,7 +545,7 @@ function fernVerbinden(){
     setTimeout(pollStatus,300);
   }));
   client.on('reconnect',nurAktuell(()=>fernStatusSetzen('verbindet')));
-  client.on('offline',nurAktuell(()=>fernStatusSetzen('offline')));
+  client.on('offline',nurAktuell(()=>{if(!lokalModus())fernZustandLeeren();fernStatusSetzen('offline')}));
   client.on('error',nurAktuell(e=>{const t=String(e&&e.message||e);fernStatusSetzen(/auth|Not authorized|Bad user/i.test(t)?'Login falsch':'Fehler')}));
   client.on('message',nurAktuell((thema,daten)=>{
     const b=fern.basis,text=new TextDecoder().decode(daten);
@@ -564,6 +565,7 @@ function fernVerbinden(){
     offen.fertig(Number(kopf[2])||502,koerper);
   }));
 }
+function fernZustandLeeren(){Object.assign(fernZustand,{gateway:null,villa:null,funkGw:0,funkVilla:0,wlanRssi:0,wlanKanal:0})}
 function fernNeuVerbinden(){fern=fernLaden();fernVerbinden()}
 function fernWarteAufVerbindung(ms){return new Promise(r=>{if(fernClient&&fernClient.connected)return r(true);const t0=Date.now(),iv=setInterval(()=>{if(fernClient&&fernClient.connected){clearInterval(iv);r(true)}else if(Date.now()-t0>ms){clearInterval(iv);r(false)}},150)})}
 function fernAntwort(code,obj){return new Response(typeof obj==='string'?obj:JSON.stringify(obj),{status:code,headers:{'Content-Type':'application/json'}})}
@@ -935,6 +937,7 @@ const APP_URL=GITHUB_BASIS+'app/VillaStoddard.apk';
 function signiert(prefix,extra){const id=identity(),nonce=randomHex(16);let c=prefix+'|'+token;if(extra!==undefined&&extra!=='')c+='|'+extra;c+='|'+nonce;return {token,nonce,signature:hmac(id.secret,c)}}
 async function adminPost(pfad,prefix,felder,extra){if(!(await ensureAuth()))return {status:'error',message:'Nicht angemeldet'};return await post(pfad,Object.assign({},felder||{},signiert(prefix,extra)))}
 function zeile(k,v){return '<div class="statusRow"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>'}
+function zeileRot(k,v){return '<div class="statusRow"><span>'+esc(k)+'</span><strong style="color:#ff7581">'+esc(v)+'</strong></div>'}
 function fmtZeit(t){if(!t)return '–';const d=new Date(t*1000);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
 function oeffnen(id){$('#'+id).classList.remove('hide')}
 function zu(id){$('#'+id).classList.add('hide')}
@@ -1245,7 +1248,7 @@ const direktHinweisAlt=direktHinweis;
 direktHinweis=function(b){if(lokalModus()){const d=document.getElementById('direktBanner');if(d)d.style.display='none';return}direktHinweisAlt(b)};
 if(ESP_SEITE){$('#direktKarte').classList.add('hide');setText('#reconnectSub','Seite neu laden')}
 if(IN_APP){
-  const pruefe=()=>{let neu=false;try{neu=!!VillaApp.lokal()}catch(e){}if(neu!==appLokal){appLokal=neu;token='';authEsp=0;pollStatus()}};
+  const pruefe=()=>{let neu=false;try{neu=!!VillaApp.lokal()}catch(e){}if(neu!==appLokal){appLokal=neu;token='';authEsp=0;fernZustandLeeren();if(!neu&&fern)fernVerbinden();pollStatus()}};
   pruefe();setInterval(pruefe,4000);
   $('#direktKarte').classList.add('hide');
 }
@@ -1260,8 +1263,8 @@ async function heimStatusLaden(){
   if(!st&&lokalModus()){const j=await gwFunk('status','');
     if(j.status==='ok'){const z=String(j.message||'').split('\n');const l=(j.netze||[]);
       st={verbunden:l[0]==='1',netz:l[1]||'–',ip:l[2]||'–',rssi:Number(l[3]||0),kanal:l[4]||'–',uhr:l[5]==='1',grund:l[6]||'',eigen:l[7]==='1',w1:l[8]||'',w2:l[9]||'',broker:l[10]==='1',version:l[11]||''};weg='per Funk über die Villa'}
-    else{box.innerHTML=zeile('Gateway',j.message||'nicht erreichbar');return}}
-  if(!st){box.innerHTML=zeile('Gateway','nicht erreichbar')+'<div class="fernNote">Das Gateway ist nicht im Internet. Per Funk geht es nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
+    else{box.innerHTML=zeileRot('Gateway',j.message||'nicht erreichbar');return}}
+  if(!st){box.innerHTML=zeileRot('Gateway','nicht erreichbar')+'<div class="fernNote">Das Gateway ist nicht im Internet. Per Funk geht es nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
   const rot=(k,v,gut)=>'<div class="statusRow"><span>'+esc(k)+'</span><strong style="color:'+(gut?'var(--green)':'#ff7581')+'">'+esc(v)+'</strong></div>';
   box.innerHTML=rot('Status',st.verbunden?'verbunden':'NICHT verbunden',st.verbunden)+zeile('Netz',st.netz+(st.verbunden?'':' (versucht)'))+
     (st.verbunden?zeile('Adresse',st.ip)+'<div class="statusRow"><span>Signal</span><strong style="color:'+rssiFarbe(st.rssi)+'">'+balken(st.rssi)+' '+st.rssi+' dBm · Kanal '+esc(st.kanal)+'</strong></div>':rot('Letzter Fehler',st.grund||'–',false))+
@@ -1299,13 +1302,28 @@ async function netzSuchen(){
 $('#gwScan').onclick=netzSuchen;
 $('#heimNeu').onclick=heimStatusLaden;
 $('#wlanBtn').onclick=()=>{oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard Test';$('#apPw').value='';heimStatusLaden().then(netzSuchen)};
+// W1.1.17: Das Gateway (ab G1.2.10) testet das WLAN und meldet sich danach zurueck
+async function wlanTestAbwarten(ssid,nr,schritt=3000,laengstens=120000){
+  const start=Date.now();
+  while(Date.now()-start<laengstens){
+    setText('#pwStatus','Gateway testet „'+ssid+'“ … ('+Math.round((Date.now()-start)/1000)+' s, meist unter 1 Minute)');
+    await new Promise(r=>setTimeout(r,schritt));
+    if(!gwOnline())continue;
+    const g=await gwInfo();
+    if(g.status!=='ok')continue;
+    if(g.wlan_test_nr!==nr)return {status:'error',message:'Das Gateway wurde inzwischen neu gestartet. Es nutzt jetzt „'+(g.wlan||'–')+'“.'};
+    const t=String(g.wlan_test||'');
+    if(t)return {status:t.startsWith('OK')?'ok':'error',message:t.replace(/^(OK|FEHLER) /,'')};
+  }
+  return {status:'error',message:'Keine Rückmeldung. Das Gateway sollte beim bisherigen WLAN bleiben – bitte in einer Minute auf „Aktualisieren“ tippen.'};
+}
 $('#gwWlanSave').onclick=async()=>{
   const ssid=$('#gwSsid').value.trim(),pw=$('#gwPw').style.display==='none'?'':$('#gwPw').value;
   if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw&&(pw.length<8||pw.length>63)){alert('Passwort: 8 bis 63 Zeichen');return}
   const btn=$('#gwWlanSave');btn.disabled=true;
   let j;
   if(lokalModus()&&!gwOnline()){setText('#pwStatus','Gateway testet die Verbindung zu „'+ssid+'“ … (bis 20 s)');j=await gwFunk('wlan',ssid+'\n'+pw)}
-  else if(gwOnline()){if(!confirm('Das Gateway startet neu und verbindet sich mit „'+ssid+'“. Klappt es nicht, nimmt es wieder das bisherige WLAN. Weiter?')){btn.disabled=false;return}setText('#pwStatus','Wird gespeichert …');j=await gwAktion('wlan',ssid+'\n'+pw)}
+  else if(gwOnline()){if(!confirm('Das Gateway testet „'+ssid+'“ und ist dabei bis zu 1 Minute offline. Klappt es nicht, bleibt das bisherige WLAN. Weiter?')){btn.disabled=false;return}setText('#pwStatus','Auftrag wird gesendet …');j=await gwAktion('wlan',ssid+'\n'+pw);if(j&&j.status==='ok'&&j.test)j=await wlanTestAbwarten(ssid,j.nr)}
   else{setText('#pwStatus','Gateway nicht erreichbar – bitte im WLAN der Villa versuchen.');btn.disabled=false;return}
   btn.disabled=false;
   if(!j)return;

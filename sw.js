@@ -1,7 +1,7 @@
 // Villa Stoddard Test: Seite sofort aus dem Zwischenspeicher zeigen (sonst blieb sie am iPhone weiss,
 // wenn das Netz beim Oeffnen noch nicht bereit war) und im Hintergrund erneuern.
 // firmware/ und app/ werden NIE zwischengespeichert.
-const VORSILBE = 'villa-stoddard-test|', CACHE = VORSILBE + 'W1.1.20';
+const VORSILBE = 'villa-stoddard-test|', CACHE = VORSILBE + 'W1.1.21';
 const DATEIEN = ['./', 'manifest.webmanifest', 'mqtt.min.js', 'qrcode.min.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
@@ -21,8 +21,13 @@ self.addEventListener('fetch', e => {
   if (!DATEIEN.includes(schluessel)) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE), alt = await c.match(schluessel);
+    const altKopie = alt && alt.clone();
     const neu = fetch(new Request(schluessel, {cache: 'no-cache'})).then(async a => {
-      if (a.ok && !a.redirected) await c.put(schluessel, a.clone());
+      if (a.ok && !a.redirected) {
+        const anders = alt && schluessel === './' && (await altKopie.text()) !== (await a.clone().text());
+        await c.put(schluessel, a.clone());
+        if (anders) for (const w of await self.clients.matchAll({type: 'window'})) w.postMessage('neue-seite');
+      }
       return a;
     });
     if (!alt) return neu;

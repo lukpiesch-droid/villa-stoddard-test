@@ -426,7 +426,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.20-2026-12-30';
+const WEB_VERSION='W1.1.21-2026-12-31';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -937,8 +937,22 @@ fern=fernLaden();
 if(!fern&&!ESP_SEITE&&!IN_APP)fernFormular(true,false);else if(fern)fernVerbinden();
 if(ESP_SEITE||IN_APP)setTimeout(pollStatus,200);
 fernPoll=setInterval(()=>{if(!document.hidden&&(lokalModus()||(fernClient&&fernClient.connected)))pollStatus()},FERN_STATUS_MS);
-let verstecktSeit=0;
+let verstecktSeit=0,swReg=null,swGeprueft=Date.now(),neuTimer=null;
+function seiteAktualisieren(){if(swReg&&Date.now()-swGeprueft>60000){swGeprueft=Date.now();swReg.update().catch(()=>{})}}
+function seiteBeschaeftigt(){
+  const a=document.activeElement;
+  return !!document.querySelector('.modal:not(.hide),.gate.busy')||$('#pin').value!==''||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function neueFassung(){
+  // Nie mitten in einem Tor-Befehl oder einer Eingabe; hoechstens einmal je Minute (keine Endlosschleife)
+  clearTimeout(neuTimer);
+  let letzte=0;try{letzte=Number(sessionStorage.getItem('villaStdTestNeu'))||0}catch(e){}
+  if(seiteBeschaeftigt()||Date.now()-letzte<60000){neuTimer=setTimeout(neueFassung,3000);return}
+  try{sessionStorage.setItem('villaStdTestNeu',String(Date.now()))}catch(e){return}
+  location.reload();
+}
 function wiederDa(){
+  seiteAktualisieren();
   const weg=verstecktSeit?Date.now()-verstecktSeit:0;verstecktSeit=0;
   // Nach langer Pause friert iOS die Homescreen-Seite oft ein: frisch aus dem Zwischenspeicher starten
   if(weg>30*60000&&'serviceWorker' in navigator&&navigator.serviceWorker.controller){location.reload();return}
@@ -949,7 +963,14 @@ function wiederDa(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)verstecktSeit=Date.now();else wiederDa()});
 window.addEventListener('pageshow',e=>{if(e.persisted)wiederDa()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/\.github\.io$/.test(location.hostname)&&!IN_APP)
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+{
+  // W1.1.21: Neue Fassung sofort zeigen (Homescreen am iPad/iPhone hat kein Neuladen von Hand)
+  const sw=navigator.serviceWorker,hatteAlte=!!sw.controller;
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
+  sw.addEventListener('controllerchange',()=>{if(hatteAlte)neueFassung()});
+  sw.addEventListener('message',e=>{if(e.data==='neue-seite')neueFassung()});
+  setInterval(()=>{if(!document.hidden)seiteAktualisieren()},15*60000);
+}
 
 </script>
 <script>

@@ -357,7 +357,7 @@ function renderStatus(s){
   setText('#settingsVersion',s.version||'–');villaVersion=s.version||'';updKarteZeigen();
 }
 function sperrText(j){const t=Date.now()/1000;if(j.von&&j.von>t)return 'Angemeldet. Dein Zugang gilt ab '+fmtZeit(j.von)+(j.ablauf?' bis '+fmtZeit(j.ablauf):'')+'.';if(j.ablauf&&j.ablauf<t)return 'Dein Zugang ist seit '+fmtZeit(j.ablauf)+' abgelaufen. Mit einem neuen Einmal-Code kannst du dich wieder anmelden.';return j.message||'Kein Zugang'}
-async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)return false;loginBusy=true;try{let nonce=randomHex(16),proof=hmac(id.secret,'device-login|'+id.deviceId+'|'+nonce),j=await post('/device-login',{device_id:id.deviceId,nonce,proof});if(j.status==='ok'){token=j.token;role=j.role;authEsp=currentEsp;applyRole();$('#login').classList.add('hide');setText('#settingsName',id.name||'iPhone/iPad');return true}token='';authEsp=0;$('#login').classList.remove('hide');if(j.blocked)setText('#loginErr',j.pending?'Wartet auf Freigabe durch den Admin …':sperrText(j));return false}catch(e){return false}finally{loginBusy=false}}
+async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)return false;loginBusy=true;try{let nonce=randomHex(16),proof=hmac(id.secret,'device-login|'+id.deviceId+'|'+nonce),j=await post('/device-login',{device_id:id.deviceId,nonce,proof});if(j._http===599){loginBusy=false;return await autoLogin()}if(j.status==='ok'){token=j.token;role=j.role;authEsp=currentEsp;applyRole();$('#login').classList.add('hide');setText('#settingsName',id.name||'iPhone/iPad');return true}token='';authEsp=0;$('#login').classList.remove('hide');if(j.blocked)setText('#loginErr',j.pending?'Wartet auf Freigabe durch den Admin …':sperrText(j));return false}catch(e){return false}finally{loginBusy=false}}
 async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
 async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2&&!/^\d{10}$/.test(pin)){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),neu=!identity(),j;if(neu)saveIdentity(id);j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j._http===504&&await autoLogin()){$('#pin').value='';return}if(j.name)id.name=j.name;if(j.status!=='ok'){if(neu&&!j.blocked&&j._http!==504)localStorage.removeItem('villaStdTestWebIdentity');if(j.blocked)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':j.blocked?sperrText(j):pin.length===10&&j.message==='Falsche PIN'?'Dieser Einmal-Code ist ungültig oder schon benutzt.':(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',id.name);$('#deviceName').value=id.name||'';$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
 async function ensureAuth(){if(token&&authEsp===currentEsp)return true;return await autoLogin()}
@@ -397,7 +397,7 @@ async function savePins(){
   const j=await post('/change-pins',{token,device_id:id.deviceId,nonce,current_admin_proof:currentProof,guest_wrapped:gWrapped,admin_wrapped:aWrapped,guest_digits:String(gd),admin_digits:String(ad),signature:sig});if(j.status!=='ok'){alert(j.message||'PINs konnten nicht geändert werden');return}
   token=j.token;authEsp=currentEsp;role='admin';applyRole();$('#currentAdminPin').value='';$('#newGuestPin').value='';$('#newAdminPin').value='';$('#newAdminPin2').value='';$('#pinsModal').classList.add('hide');alert('PINs gespeichert. Alle anderen gespeicherten Geräte wurden abgemeldet.');
 }
-async function pollStatus(){if(statusBusy)return;statusBusy=true;try{let s;if(token&&authEsp===currentEsp&&identity()){const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'status|'+token+'|'+nonce),j=await post('/status-private',{token,nonce,signature:sig});if(j._http===401||j._http===403){token='';authEsp=0;throw new Error('reauth')}if(j.status!=='ok')throw new Error(j.message||'offline');s=j}else{let r=await fetch('/status',{cache:'no-store'});if(!r.ok)throw new Error('offline');s=await r.json()}let old=currentEsp;currentEsp=Number(s.device_id||0);if(old&&old!==currentEsp){token='';authEsp=0}if(s.login_required&&lastStatus&&token==='')renderStatus(lastStatus);else renderStatus(s);if(identity()&&(!token||authEsp!==currentEsp))autoLogin()}catch(e){if(e.message==='reauth'){if(identity())autoLogin()}else{currentEsp=0;token='';authEsp=0;renderStatus(null)}}finally{statusBusy=false}}
+async function pollStatus(){if(statusBusy)return;statusBusy=true;try{let s;if(token&&authEsp===currentEsp&&identity()){const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'status|'+token+'|'+nonce),j=await post('/status-private',{token,nonce,signature:sig});if(j._http===599)return;if(j._http===401||j._http===403){token='';authEsp=0;throw new Error('reauth')}if(j.status!=='ok')throw new Error(j.message||'offline');s=j}else{let r=await fetch('/status',{cache:'no-store'});if(r.status===599)return;if(!r.ok)throw new Error('offline');s=await r.json()}let old=currentEsp;currentEsp=Number(s.device_id||0);if(old&&old!==currentEsp){token='';authEsp=0}if(s.login_required&&lastStatus&&token==='')renderStatus(lastStatus);else renderStatus(s);if(identity()&&(!token||authEsp!==currentEsp))autoLogin()}catch(e){if(e.message==='reauth'){if(identity())autoLogin()}else{currentEsp=0;token='';authEsp=0;renderStatus(null)}}finally{statusBusy=false}}
 function openSettings(){applyRole();let id=identity();setText('#settingsName',id&&id.name?id.name:'iPhone/iPad');$('#settings').classList.remove('hide')}
 function closeSettings(){$('#settings').classList.add('hide')}
 $$('.gate').forEach(b=>b.addEventListener('click',()=>{if(!(window.bedHalten&&bedHalten()))trigger(b)}));
@@ -431,7 +431,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.22-2026-12-31';
+const WEB_VERSION='W1.1.23-2026-12-31';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -546,19 +546,28 @@ function skriptLaden(name,quellen){
 const mqttLaden=()=>skriptLaden('mqtt',['mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js']);
 const qrLaden=()=>skriptLaden('qr',['qrcode.min.js','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js']);
 let mqttNochmal=null;
-function fernVerbinden(){
+let fernVersuchAb=0,fernLetzte=0;
+const nurAktuellVon=(client,fn)=>(...a)=>{if(client===fernClient)fn(...a)};
+function fernOffeneAbbrechen(){for(const [nonce,o] of [...fernOffen]){fernOffen.delete(nonce);clearTimeout(o.timer);o.abbruch()}}
+function fernVerbinden(aufgewacht){
+  aufgewacht=aufgewacht===true;   // nach dem Entsperren: erster Versuch nur 1,5 s
   if(fern&&typeof mqtt==='undefined'){
     if(fernZustand.broker!=='Bibliothek fehlt')fernStatusSetzen('verbindet');
     clearTimeout(mqttNochmal);
-    mqttLaden().then(ok=>{if(typeof mqtt!=='undefined')fernVerbinden();else{fernStatusSetzen('Bibliothek fehlt');mqttNochmal=setTimeout(fernVerbinden,5000)}});
+    mqttLaden().then(ok=>{if(typeof mqtt!=='undefined')fernVerbinden(aufgewacht);else{fernStatusSetzen('Bibliothek fehlt');mqttNochmal=setTimeout(fernVerbinden,5000)}});
     return;
   }
   if(fernClient){try{fernClient.end(true)}catch(e){}fernClient=null}
+  fernOffeneAbbrechen();   // Antworten auf die alte Verbindung kommen nie mehr an
   if(!fern||typeof mqtt==='undefined'){fernStatusSetzen(typeof mqtt==='undefined'?'Bibliothek fehlt':'nicht eingerichtet');return}
   setText('#settingsBroker',fern.host.split('.')[0]+'…');
   fernStatusSetzen('verbindet');
-  const client=mqtt.connect('wss://'+fern.host+':'+(fern.port||8084)+'/mqtt',{username:fern.benutzer,password:fern.passwort,clientId:'vstest-web-'+randomHex(6),clean:true,reconnectPeriod:4000,connectTimeout:12000,keepalive:45});
-  fernClient=client;
+  const client=mqtt.connect('wss://'+fern.host+':'+(fern.port||8084)+'/mqtt',{username:fern.benutzer,password:fern.passwort,clientId:'vstest-web-'+randomHex(6),clean:true,reconnectPeriod:aufgewacht?250:700,connectTimeout:aufgewacht?1500:4000,keepalive:45});
+  fernClient=client;fernVersuchAb=Date.now();
+  // W1.1.23: zuerst schnell wiederholen (Netz ist nach dem Entsperren oft erst nach 1-2 s da), dann ruhiger
+  let fehl=0;
+  client.on('close',nurAktuellVon(client,()=>{fehl++;client.options.connectTimeout=[0,4000,6000,9000][fehl]||12000;client.options.reconnectPeriod=fehl<4&&!document.hidden?700:4000}));
+  client.on('connect',()=>{fehl=0;client.options.connectTimeout=4000;client.options.reconnectPeriod=700});
   const nurAktuell=fn=>(...a)=>{if(client===fernClient)fn(...a)};
   client.on('connect',nurAktuell(()=>{
     const b=fern.basis;
@@ -570,6 +579,7 @@ function fernVerbinden(){
   client.on('offline',nurAktuell(()=>{if(!lokalModus())fernZustandLeeren();fernStatusSetzen('offline')}));
   client.on('error',nurAktuell(e=>{const t=String(e&&e.message||e);fernStatusSetzen(/auth|Not authorized|Bad user/i.test(t)?'Login falsch':'Fehler')}));
   client.on('message',nurAktuell((thema,daten)=>{
+    fernLetzte=Date.now();
     const b=fern.basis,text=new TextDecoder().decode(daten);
     if(thema===b+'/gateway'){fernZustand.gateway=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/aktor'){fernZustand.villa=text.trim()==='online';renderStatus(lastStatus);return}
@@ -602,7 +612,9 @@ function fernAnfrage(methode,pfad,daten){
       const sig=hmacText(fern.schluessel,'R1|'+zeit+'|'+nonce+'\n'+rest);
       const ergebnis=await new Promise(fertig=>{
         const timer=setTimeout(()=>{fernOffen.delete(nonce);fertig({code:504,body:JSON.stringify({status:'error',message:'Keine Antwort von der Villa (Gateway oder Funk).'})})},16000);
-        fernOffen.set(nonce,{timer,fertig:(code,body)=>fertig({code,body})});
+        // Abbruch: nur Abfragen duerfen still neu laufen, ein Tor-Befehl wird NIE wiederholt (504 = "unklar")
+        const still=pfad==='/status'||pfad==='/status-private'||pfad==='/device-login';
+        fernOffen.set(nonce,{timer,fertig:(code,body)=>fertig({code,body}),abbruch:()=>fertig({code:still?599:504,body:JSON.stringify({status:'error',message:'Verbindung wurde neu aufgebaut.'})})});
         fernClient.publish(fern.basis+'/anfrage','R1|'+zeit+'|'+nonce+'|'+sig+'\n'+rest,{qos:0});
       });
       // "Gateway beschäftigt" -> kurz warten und nochmal
@@ -961,10 +973,15 @@ function wiederDa(){
   const weg=verstecktSeit?Date.now()-verstecktSeit:0;verstecktSeit=0;
   // Nach langer Pause friert iOS die Homescreen-Seite oft ein: frisch aus dem Zwischenspeicher starten
   if(weg>30*60000&&'serviceWorker' in navigator&&navigator.serviceWorker.controller){location.reload();return}
-  if(fern&&(weg>60000||!fernClient))fernVerbinden();   // iOS kappt die Verbindung im Hintergrund, ohne es zu melden
-  else if(fernClient&&!fernClient.connected)fernClient.reconnect();
-  else pollStatus();
+  if(window.lokalPruefen)lokalPruefen();
+  if(fern&&(weg>15000||!fernClient||!fernClient.connected)){fernVerbinden(true);return}   // Handys kappen die Verbindung im Hintergrund, ohne es zu melden
+  pollStatus();
+  // Kurze Pause: kommt nichts zurueck, ist die Verbindung trotzdem tot
+  const ab=Date.now(),c=fernClient;
+  if(c)setTimeout(()=>{if(c===fernClient&&fernLetzte<ab&&!lokalModus()&&!document.hidden&&!document.querySelector('.gate.busy'))fernVerbinden(true)},2500);
 }
+// Netz wieder da (WLAN/Mobilfunk): nicht auf den naechsten Versuch warten
+window.addEventListener('online',()=>{if(fern&&!document.hidden&&fernClient&&!fernClient.connected&&Date.now()-fernVersuchAb>500)fernVerbinden(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)verstecktSeit=Date.now();else wiederDa()});
 window.addEventListener('pageshow',e=>{if(e.persisted)wiederDa()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/\.github\.io$/.test(location.hostname)&&!IN_APP)
@@ -1303,6 +1320,7 @@ if(ESP_SEITE){$('#direktKarte').classList.add('hide');setText('#reconnectSub','S
 if(IN_APP){
   const pruefe=()=>{let neu=false;try{neu=!!VillaApp.lokal()}catch(e){}if(neu!==appLokal){appLokal=neu;token='';authEsp=0;fernZustandLeeren();if(!neu&&fern)fernVerbinden();pollStatus()}};
   pruefe();setInterval(pruefe,4000);
+  window.lokalPruefen=()=>{[0,400,900,1800,3000].forEach(t=>setTimeout(pruefe,t))};
   $('#direktKarte').classList.add('hide');
 }
 

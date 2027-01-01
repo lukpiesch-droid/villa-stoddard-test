@@ -42,7 +42,7 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 .checkRow{display:flex;align-items:center;gap:10px;margin:14px 2px 6px;color:#dfe7ef;font-weight:700}.checkRow input{width:22px;height:22px;accent-color:#2ea8ff}
 .winBox{border:1px solid #23394c;border-radius:18px;padding:10px 12px 4px;margin-top:10px}
 .winTitle{color:#9fb0c2;font-size:13px;font-weight:800;margin:2px 0 6px}
-.login{overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}.loginCard{margin:auto}.modal{overflow-y:auto}@media(display-mode:standalone){body{overscroll-behavior:none}}
+.login{overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}.loginCard{margin:auto}.modal{overflow-y:auto;padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}@media(display-mode:standalone){body{overscroll-behavior:none}}
 </style>
 </head>
 <body>
@@ -431,7 +431,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.23-2026-12-31';
+const WEB_VERSION='W1.1.24-2027-01-02';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -1007,6 +1007,39 @@ function zeileRot(k,v){return '<div class="statusRow"><span>'+esc(k)+'</span><st
 function fmtZeit(t){if(!t)return '–';const d=new Date(t*1000);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
 function oeffnen(id){$('#'+id).classList.remove('hide')}
 function zu(id){$('#'+id).classList.add('hide')}
+
+// ---------- W1.1.24: Zurueck-Taste / Zurueck-Geste schliesst das oberste Menue ----------
+function offeneMenues(){   // von unten nach oben
+  const l=[];
+  if(!$('#settings').classList.contains('hide'))l.push($('#settings'));
+  if(!$('#fern').classList.contains('hide')&&$('#fClose').style.display!=='none')l.push($('#fern'));   // Ersteinrichtung bleibt offen
+  const m=$$('.modal[id]:not(.hide)').filter(e=>e.style.display!=='none');
+  m.sort((a,b)=>(Number(a.style.zIndex)||60)-(Number(b.style.zIndex)||60));   // gleiche Ebene: Reihenfolge im Dokument
+  l.push(...m);
+  if(!$('#codesModal').classList.contains('hide')&&!$('#codeShare').classList.contains('hide'))l.push($('#codeShare'));
+  return l;
+}
+// App: 1 = Menue geschlossen, 0 = nichts mehr offen (App geht in den Hintergrund)
+window.villaZurueck=function(){const l=offeneMenues();if(!l.length)return 0;l[l.length-1].classList.add('hide');return 1};
+// Browser und Home-Bildschirm (Android, iPhone, iPad): je offenem Menue ein Eintrag im Verlauf
+if(!IN_APP){
+  const tiefe=()=>Number(history.state&&history.state.villaTiefe)||0;
+  let unterwegs=null;
+  const abgleich=()=>{
+    if(unterwegs)return;
+    const n=offeneMenues().length;let t=tiefe();
+    if(n<t){unterwegs=setTimeout(()=>{unterwegs=null;abgleich()},600);history.go(n-t);return}
+    while(t<n)history.pushState({villaTiefe:++t},'');
+  };
+  window.addEventListener('popstate',()=>{
+    if(unterwegs){clearTimeout(unterwegs);unterwegs=null;abgleich();return}
+    const t=tiefe();while(offeneMenues().length>t)villaZurueck();
+    abgleich();
+  });
+  const w=new MutationObserver(abgleich);
+  [$('#settings'),$('#fern'),$('#codeShare'),...$$('.modal[id]')].forEach(e=>w.observe(e,{attributes:true,attributeFilter:['class','style']}));
+  abgleich();
+}
 function qrZeigen(box,text){box.innerHTML='';if(typeof QRCode==='undefined'){box.textContent='QR-Code wird geladen …';box.style.color='#000';qrLaden().then(()=>{if(typeof QRCode!=='undefined')qrZeigen(box,text);else box.textContent='QR-Code braucht Internet'});return}new QRCode(box,{text,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}
 async function teilen(text,titel){if(IN_APP&&VillaApp.teilen){VillaApp.teilen(text);return}if(navigator.share){try{await navigator.share({title:titel,text});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);alert('Kopiert.')}catch(e){prompt('Kopieren:',text)}}
 

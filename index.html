@@ -189,7 +189,11 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 <input type="range" id="bedZeit" min="200" max="5000" step="100" style="width:100%;accent-color:#2ea8ff;height:36px">
 <div class="fernNote">0,2 bis 5 Sekunden.</div></div>
 <label class="checkRow"><input type="checkbox" id="bedVibCb"> Vibration beim Auslösen</label>
-<button class="secondaryBtn" id="bedVibTest" style="width:100%;margin:8px 0">Vibration testen</button><div class="fernNote" id="bedVibInfo"></div>
+<div class="winBox" id="bedVibBox"><div class="winTitle">Dauer der Vibration</div>
+<div style="text-align:center;font-size:30px;font-weight:800;margin:10px 0 4px" id="bedVibWert">–</div>
+<input type="range" id="bedVibMs" min="20" max="600" step="10" style="width:100%;accent-color:#2ea8ff;height:36px">
+<div class="fernNote">20 bis 600 Millisekunden. Beim Loslassen spürst du die neue Dauer.</div>
+<button class="secondaryBtn" id="bedVibTest" style="width:100%;margin:8px 0">Vibration testen</button><div class="fernNote" id="bedVibInfo"></div></div>
 <div class="fernNote">Vibration geht auf Android (App und Browser). iPhone-Browser unterstützen keine Vibration.</div>
 <div class="modalActions"><button class="primaryBtn" data-close="bedModal">Fertig</button></div></div></div>
 <div class="modal hide" id="wlanModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">WLAN &amp; Heimnetz</div><button class="closeX" data-close="wlanModal">×</button></div>
@@ -371,7 +375,7 @@ function torMeldung(btn,art,text){
   d.innerHTML='<b>'+(btn.dataset.gate==='auf'?'AUF':'ZU')+(art==='fehler'?' – nicht geschaltet':' – keine Antwort')+'</b>'+esc(text);
   d.onclick=torMeldungWeg;btn.closest('.grid').after(d);
 }
-async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;torMeldungWeg();clearTimeout(btn.fertigTimer);btn.classList.remove('fertig','fehler','unklar');btn.classList.add('busy');updateGateAvailability();let http=0;try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});http=j._http;if(j._http===401){btn.dataset.busy='0';btn.disabled=false;token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');torMeldung(btn,'fertig');setTimeout(pollStatus,700);if(window.bedRueckmeldung)bedRueckmeldung(350);}catch(e){const unklar=!http||http===502||http===504;torMeldung(btn,unklar?'unklar':'fehler',unklar?'Vielleicht wurde trotzdem geschaltet. Bitte am Tor nachsehen, bevor du noch einmal drückst.':(e.message||'Tor konnte nicht geschaltet werden.'));if(window.bedRueckmeldung)[0,300,600].forEach(t=>setTimeout(()=>bedRueckmeldung(150),t))}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
+async function trigger(btn,nochmal){if(btn.disabled)return;if(!(await ensureAuth()))return;if(nochmal!==true&&window.bedRueckmeldung)bedRueckmeldung();let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;torMeldungWeg();clearTimeout(btn.fertigTimer);btn.classList.remove('fertig','fehler','unklar');btn.classList.add('busy');updateGateAvailability();let http=0;try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});http=j._http;if(j._http===401){btn.dataset.busy='0';btn.disabled=false;token='';authEsp=0;if(await autoLogin())return trigger(btn,true)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');torMeldung(btn,'fertig');setTimeout(pollStatus,700);}catch(e){const unklar=!http||http===502||http===504;torMeldung(btn,unklar?'unklar':'fehler',unklar?'Vielleicht wurde trotzdem geschaltet. Bitte am Tor nachsehen, bevor du noch einmal drückst.':(e.message||'Tor konnte nicht geschaltet werden.'));}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function switchEsp(target){
   target=Number(target);
@@ -431,7 +435,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.24-2027-01-02';
+const WEB_VERSION='W1.1.25-2027-01-02';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -1044,20 +1048,25 @@ function qrZeigen(box,text){box.innerHTML='';if(typeof QRCode==='undefined'){box
 async function teilen(text,titel){if(IN_APP&&VillaApp.teilen){VillaApp.teilen(text);return}if(navigator.share){try{await navigator.share({title:titel,text});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);alert('Kopiert.')}catch(e){prompt('Kopieren:',text)}}
 
 // ---------- Bedienung (pro Handy) ----------
-const BED_STD={halten:false,vib:true,ms:700};
-function bedienung(){let b={};try{b=JSON.parse(localStorage.getItem('villaStdTestBedienung')||'{}')}catch(e){}b=Object.assign({},BED_STD,b);b.ms=Math.min(5000,Math.max(200,Number(b.ms)||700));return b}
+const BED_STD={halten:false,vib:true,ms:700,vibMs:50};
+function bedienung(){let b={};try{b=JSON.parse(localStorage.getItem('villaStdTestBedienung')||'{}')}catch(e){}b=Object.assign({},BED_STD,b);b.ms=Math.min(5000,Math.max(200,Number(b.ms)||700));b.vibMs=Math.min(600,Math.max(20,Number(b.vibMs)||50));return b}
 function bedSek(ms){return (ms/1000).toFixed(1).replace('.',',')+' s'}
 function bedSpeichern(b){try{localStorage.setItem('villaStdTestBedienung',JSON.stringify(b))}catch(e){}bedAnzeigen()}
-function bedAnzeigen(){const b=bedienung();setText('#bedSub',(b.halten?bedSek(b.ms)+' gedrückt halten':'Antippen')+' · Vibration '+(b.vib?'an':'aus'));document.body.classList.toggle('halten',b.halten);$('#bedZeitBox').classList.toggle('hide',!b.halten);$('#bedZeit').value=b.ms;setText('#bedZeitWert',bedSek(b.ms));updateGateAvailability()}
+function bedAnzeigen(){const b=bedienung();setText('#bedSub',(b.halten?bedSek(b.ms)+' gedrückt halten':'Antippen')+' · Vibration '+(b.vib?'an':'aus'));document.body.classList.toggle('halten',b.halten);$('#bedZeitBox').classList.toggle('hide',!b.halten);$('#bedZeit').value=b.ms;setText('#bedZeitWert',bedSek(b.ms));$('#bedVibBox').classList.toggle('hide',!b.vib);$('#bedVibMs').value=b.vibMs;setText('#bedVibWert',b.vibMs+' ms');updateGateAvailability()}
 window.bedHalten=()=>bedienung().halten;
-window.bedRueckmeldung=(ms)=>{if(!bedienung().vib)return;ms=ms||120;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)return VillaApp.vibrieren(ms);if(!navigator.vibrate)return 'Dieser Browser kann nicht vibrieren.';return navigator.vibrate(ms)?'ok':'Der Browser hat die Vibration abgelehnt.'}catch(e){return 'Fehler: '+(e.message||e)}};
+// W1.1.25: genau EIN Impuls, und nur wenn der Tor-Befehl wirklich ausgeloest wird (siehe trigger)
+window.bedRueckmeldung=()=>{const b=bedienung();if(!b.vib)return;const ms=b.vibMs;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)return VillaApp.vibrieren(ms);if(!navigator.vibrate)return 'Dieser Browser kann nicht vibrieren.';return navigator.vibrate(ms)?'ok':'Der Browser hat die Vibration abgelehnt.'}catch(e){return 'Fehler: '+(e.message||e)}};
 $('#bedZeit').oninput=()=>{const b=bedienung();b.ms=Number($('#bedZeit').value);bedSpeichern(b)};
-$('#bedVibTest').onclick=()=>{const b=bedienung();if(!b.vib){setText('#bedVibInfo','Vibration ist oben ausgeschaltet.');return}const r=bedRueckmeldung(400);setText('#bedVibInfo',r&&r!=='ok'?r:'Gesendet. Nichts gespürt? Dann in den Handy-Einstellungen „Vibration“ und den Akkusparmodus prüfen.')};
+$('#bedVibMs').oninput=()=>{const b=bedienung();b.vibMs=Number($('#bedVibMs').value);bedSpeichern(b)};
+$('#bedVibMs').onchange=()=>$('#bedVibTest').onclick();
+$('#bedVibTest').onclick=()=>{const b=bedienung();if(!b.vib){setText('#bedVibInfo','Vibration ist oben ausgeschaltet.');return}const r=bedRueckmeldung();setText('#bedVibInfo',r&&r!=='ok'?r:'Gesendet. Nichts gespürt? Dann länger einstellen oder in den Handy-Einstellungen „Vibration“ und den Akkusparmodus prüfen.')};
 $('#bedBtn').onclick=()=>{const b=bedienung();$('#bedHaltenCb').checked=b.halten;$('#bedVibCb').checked=b.vib;setText('#bedVibInfo','');bedAnzeigen();oeffnen('bedModal')};
 $('#bedHaltenCb').onchange=()=>{const b=bedienung();b.halten=$('#bedHaltenCb').checked;bedSpeichern(b)};
 $('#bedVibCb').onchange=()=>{const b=bedienung();b.vib=$('#bedVibCb').checked;bedSpeichern(b)};
-$$('.gate').forEach(btn=>{let timer=null;const ab=()=>{clearTimeout(timer);timer=null;btn.style.transform=''};
-  btn.addEventListener('pointerdown',()=>{if(btn.disabled)return;if(!bedienung().halten){bedRueckmeldung(50);return}btn.style.transform='scale(.96)';timer=setTimeout(()=>{timer=null;btn.style.transform='';bedRueckmeldung(60);trigger(btn)},bedienung().ms)});
+$$('.gate').forEach(btn=>{let timer=null,x0=0,y0=0;const ab=()=>{clearTimeout(timer);timer=null;btn.style.transform=''};
+  btn.addEventListener('pointerdown',e=>{if(btn.disabled||!bedienung().halten)return;ab();x0=e.clientX;y0=e.clientY;btn.style.transform='scale(.96)';timer=setTimeout(()=>{timer=null;btn.style.transform='';trigger(btn)},bedienung().ms)});
+  // Darueberstreichen ist kein Halten: Finger bewegt sich weg -> nichts ausloesen
+  btn.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-x0,e.clientY-y0)>25)ab()});
   ['pointerup','pointerleave','pointercancel'].forEach(e=>btn.addEventListener(e,ab));
   btn.addEventListener('contextmenu',e=>{if(bedienung().halten)e.preventDefault()})});
 bedAnzeigen();

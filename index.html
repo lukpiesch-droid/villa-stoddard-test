@@ -194,7 +194,7 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 <input type="range" id="bedVibMs" min="20" max="600" step="10" style="width:100%;accent-color:#2ea8ff;height:36px">
 <div class="fernNote">20 bis 600 Millisekunden. Beim Loslassen spürst du die neue Dauer.</div>
 <button class="secondaryBtn" id="bedVibTest" style="width:100%;margin:8px 0">Vibration testen</button><div class="fernNote" id="bedVibInfo"></div></div>
-<div class="fernNote">Vibration geht auf Android (App und Browser). iPhone-Browser unterstützen keine Vibration.</div>
+<div class="fernNote">Vibration geht auf Android in der App und in Chrome, im Browser aber nicht bei „Lautlos“. iPhone-Browser unterstützen keine Vibration.</div>
 <div class="modalActions"><button class="primaryBtn" data-close="bedModal">Fertig</button></div></div></div>
 <div class="modal hide" id="wlanModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">WLAN &amp; Heimnetz</div><button class="closeX" data-close="wlanModal">×</button></div>
 <div class="sectionTitle" style="margin:4px 4px 10px">HEIMNETZ (GATEWAY)</div>
@@ -435,7 +435,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaStdTest.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-stoddard-test/';
-const WEB_VERSION='W1.1.25-2027-01-02';
+const WEB_VERSION='W1.1.26-2027-01-02';
 const FERN_ALT='villaStdTest.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -1054,12 +1054,28 @@ function bedSek(ms){return (ms/1000).toFixed(1).replace('.',',')+' s'}
 function bedSpeichern(b){try{localStorage.setItem('villaStdTestBedienung',JSON.stringify(b))}catch(e){}bedAnzeigen()}
 function bedAnzeigen(){const b=bedienung();setText('#bedSub',(b.halten?bedSek(b.ms)+' gedrückt halten':'Antippen')+' · Vibration '+(b.vib?'an':'aus'));document.body.classList.toggle('halten',b.halten);$('#bedZeitBox').classList.toggle('hide',!b.halten);$('#bedZeit').value=b.ms;setText('#bedZeitWert',bedSek(b.ms));$('#bedVibBox').classList.toggle('hide',!b.vib);$('#bedVibMs').value=b.vibMs;setText('#bedVibWert',b.vibMs+' ms');updateGateAvailability()}
 window.bedHalten=()=>bedienung().halten;
+// W1.1.26: Android wertet Web-Vibrationen bis 1000 ms als "Beruehrungs-Feedback" und verwirft sie, wenn das am Handy
+// aus ist (aeltere Chrome-Fassungen). Darum laenger anfordern und nach der eingestellten Dauer stoppen.
+let webVibStopp=null,webVibNachholen=null;
+function webImpuls(ms){
+  if(!navigator.vibrate)return 'Dieser Browser kann nicht vibrieren.';
+  if(/Firefox\//.test(navigator.userAgent))return 'Firefox hat die Vibration abgeschaltet. Bitte Chrome oder die App verwenden.';
+  clearTimeout(webVibStopp);
+  const los=()=>{const ok=navigator.vibrate(1100);if(ok)webVibStopp=setTimeout(()=>navigator.vibrate(0),ms);return ok};
+  if(los())return 'ok';
+  // Allererste Beruehrung im Haltemodus: Chrome erlaubt Vibration erst, wenn der Finger einmal losgelassen wurde
+  if(webVibNachholen)window.removeEventListener('pointerup',webVibNachholen);
+  const bis=Date.now()+3000;
+  webVibNachholen=()=>{webVibNachholen=null;if(Date.now()<bis)setTimeout(los,0)};
+  window.addEventListener('pointerup',webVibNachholen,{once:true});
+  return 'Der Browser hat die Vibration abgelehnt.';
+}
 // W1.1.25: genau EIN Impuls, und nur wenn der Tor-Befehl wirklich ausgeloest wird (siehe trigger)
-window.bedRueckmeldung=()=>{const b=bedienung();if(!b.vib)return;const ms=b.vibMs;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)return VillaApp.vibrieren(ms);if(!navigator.vibrate)return 'Dieser Browser kann nicht vibrieren.';return navigator.vibrate(ms)?'ok':'Der Browser hat die Vibration abgelehnt.'}catch(e){return 'Fehler: '+(e.message||e)}};
+window.bedRueckmeldung=()=>{const b=bedienung();if(!b.vib)return;const ms=b.vibMs;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)return VillaApp.vibrieren(ms);return webImpuls(ms)}catch(e){return 'Fehler: '+(e.message||e)}};
 $('#bedZeit').oninput=()=>{const b=bedienung();b.ms=Number($('#bedZeit').value);bedSpeichern(b)};
 $('#bedVibMs').oninput=()=>{const b=bedienung();b.vibMs=Number($('#bedVibMs').value);bedSpeichern(b)};
 $('#bedVibMs').onchange=()=>$('#bedVibTest').onclick();
-$('#bedVibTest').onclick=()=>{const b=bedienung();if(!b.vib){setText('#bedVibInfo','Vibration ist oben ausgeschaltet.');return}const r=bedRueckmeldung();setText('#bedVibInfo',r&&r!=='ok'?r:'Gesendet. Nichts gespürt? Dann länger einstellen oder in den Handy-Einstellungen „Vibration“ und den Akkusparmodus prüfen.')};
+$('#bedVibTest').onclick=()=>{const b=bedienung();if(!b.vib){setText('#bedVibInfo','Vibration ist oben ausgeschaltet.');return}const r=bedRueckmeldung();setText('#bedVibInfo',r&&r!=='ok'?r:IN_APP?'Gesendet. Nichts gespürt? Dann länger einstellen oder in den Handy-Einstellungen „Vibration“ und den Akkusparmodus prüfen.':'Gesendet. Nichts gespürt? Im Lautlos-Modus vibriert Chrome nicht. Sonst länger einstellen oder die App verwenden.')};
 $('#bedBtn').onclick=()=>{const b=bedienung();$('#bedHaltenCb').checked=b.halten;$('#bedVibCb').checked=b.vib;setText('#bedVibInfo','');bedAnzeigen();oeffnen('bedModal')};
 $('#bedHaltenCb').onchange=()=>{const b=bedienung();b.halten=$('#bedHaltenCb').checked;bedSpeichern(b)};
 $('#bedVibCb').onchange=()=>{const b=bedienung();b.vib=$('#bedVibCb').checked;bedSpeichern(b)};
